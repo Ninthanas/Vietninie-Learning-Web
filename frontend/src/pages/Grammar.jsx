@@ -9,18 +9,18 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { getGrammar } from '../services/dataService';
 
 export default function Grammar() {
-  const { learningLang } = useLanguage();
+  const { learningLang, pick } = useLanguage();
   const { data: list, loading } = useAsyncData(() => getGrammar(learningLang), [learningLang]);
   const [active, setActive] = useState(0);
   useEffect(() => setActive(0), [learningLang]);
-  useDocumentTitle('Vietninie • Ngữ pháp');
+  useDocumentTitle('Vietninie • ' + pick('Ngữ pháp', '语法'));
 
   return (
     <section className="section-block">
       <div className="container">
         <div className="section-header">
           <div>
-            <Trans k="grammar" as="h1" style={{ fontSize: '2rem', fontWeight: 800, marginTop: 6 }}>Hệ Thống Ngữ Pháp Trọng Điểm & Bài Tập Thực Hành</Trans>
+            <Trans k="grammar" as="h1" style={{ fontSize: '2rem', fontWeight: 800, marginTop: 6 }}>语法重点与句型练习</Trans>
           </div>
         </div>
         {loading || !list ? (

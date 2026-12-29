@@ -17,7 +17,8 @@ function ScriptComparison({ insight, isLearningZh }) {
   }
   return (
     <>
-      Việt ⇄ Trung: <strong>"{word}"</strong> ⇄ <strong>“{scriptPair.simp}”</strong> (🇹🇼 繁體: <strong>{scriptPair.trad}</strong>).
+      越 ⇄ 中对照：<strong>"{word}"</strong> ⇄ <strong>“{scriptPair.simp}”</strong>
+      {scriptPair.differs ? <> (繁體: <strong>{scriptPair.trad}</strong>)</> : null}
     </>
   );
 }
@@ -53,7 +54,7 @@ export function InsightLines({ lines }) {
  * variant="modal" (compact popup) | "page" (vocabulary detail page).
  */
 export default function InsightSections({ insight, variant = 'modal' }) {
-  const { isLearningZh } = useLanguage();
+  const { isLearningZh, pick } = useLanguage();
   const page = variant === 'page';
 
   return (
@@ -68,9 +69,9 @@ export default function InsightSections({ insight, variant = 'modal' }) {
         }}
       >
         {page ? (
-          <h3 style={{ color: 'var(--brand-primary)', marginBottom: 8 }}>🧬 1. Giải mã chữ & Gốc từ</h3>
+          <h3 style={{ color: 'var(--brand-primary)', marginBottom: 8 }}>{pick('🧬 1. Giải mã chữ & Gốc từ', '🧬 1. 词汇用法与记忆要点')}</h3>
         ) : (
-          <div style={{ fontWeight: 800, color: 'var(--brand-primary)', fontSize: '1rem', marginBottom: 6 }}>🧬 1. Giải mã chữ & Đời thực</div>
+          <div style={{ fontWeight: 800, color: 'var(--brand-primary)', fontSize: '1rem', marginBottom: 6 }}>{pick('🧬 1. Giải mã chữ & Đời thực', '🧬 1. 词汇用法与记忆要点')}</div>
         )}
         <div style={{ fontSize: page ? '0.95rem' : '0.92rem', color: 'var(--text-secondary)', marginBottom: page ? 8 : 6 }}>
           <ScriptComparison insight={insight} isLearningZh={isLearningZh} />
@@ -80,9 +81,9 @@ export default function InsightSections({ insight, variant = 'modal' }) {
 
       <div style={page ? undefined : { background: 'var(--bg-primary)', border: '1px solid var(--border-color)', padding: '16px 18px', borderRadius: 14 }}>
         {page ? (
-          <h3 style={{ marginBottom: 12 }}>💬 2. Đoạn Chat Thực Chiến (WeChat / LINE / Zalo)</h3>
+          <h3 style={{ marginBottom: 12 }}>{pick('💬 2. Đoạn Chat Thực Chiến (WeChat / LINE / Zalo)', '💬 2. 真实聊天场景示例')}</h3>
         ) : (
-          <div style={{ fontWeight: 800, marginBottom: 12, fontSize: '1rem' }}>💬 2. Đoạn Chat Thực Chiến (WeChat / LINE / Zalo)</div>
+          <div style={{ fontWeight: 800, marginBottom: 12, fontSize: '1rem' }}>{pick('💬 2. Đoạn Chat Thực Chiến (WeChat / LINE / Zalo)', '💬 2. 真实聊天场景示例')}</div>
         )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: page ? 12 : 10, marginBottom: page ? 22 : 0 }}>
           {insight.miniDialogue.map((line, i) => (

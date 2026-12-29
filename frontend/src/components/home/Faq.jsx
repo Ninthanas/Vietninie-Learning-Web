@@ -10,10 +10,10 @@ const FAQS = [
 export default function Faq() {
   const [open, setOpen] = useState(0);
   return (
-    <section className="section-block" style={{ background: 'var(--bg-tertiary)' }}>
-      <div className="container">
-        <div className="section-header" style={{ justifyContent: 'center', textAlign: 'center' }}>
-          <Trans k="faqTitle" as="h2">Câu hỏi thường gặp (FAQ)</Trans>
+    <section className="section-block" style={{ background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-lg)', padding: '28px 24px' }}>
+      <div className="container" style={{ paddingInline: 0 }}>
+        <div className="section-header" style={{ justifyContent: 'center', textAlign: 'center', marginBottom: 20 }}>
+          <Trans k="faqTitle" as="h2">常见问题解答 (FAQ)</Trans>
         </div>
         <div className="faq-list">
           {FAQS.map(([qk, ak, q, a], i) => (

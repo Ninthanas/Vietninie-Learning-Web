@@ -5,6 +5,7 @@ import Layout from './components/layout/Layout';
 import Home from './pages/Home';
 const Vocabulary = lazy(() => import('./pages/Vocabulary'));
 const VocabularyDetail = lazy(() => import('./pages/VocabularyDetail'));
+const Radicals = lazy(() => import('./pages/Radicals'));
 const Specialized = lazy(() => import('./pages/Specialized'));
 const Grammar = lazy(() => import('./pages/Grammar'));
 const Conversation = lazy(() => import('./pages/Conversation'));
@@ -24,6 +25,7 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="vocabulary" element={<Vocabulary />} />
         <Route path="vocabulary/:id" element={<VocabularyDetail />} />
+        <Route path="radicals" element={<Radicals />} />
         <Route path="specialized" element={<Specialized />} />
         <Route path="grammar" element={<Grammar />} />
         <Route path="conversation" element={<Conversation />} />

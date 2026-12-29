@@ -154,6 +154,9 @@ export function speak(text, langCode = 'zh-CN') {
   lastSpeakTime = now;
 
   ensureNoReferrer();
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('vietninie:tts-speak'));
+  }
   const reqId = ++playRequestId;
   stopAll();
   if (hasNativeVoiceFor(langCode)) speakNativeOnly(clean, langCode, reqId);

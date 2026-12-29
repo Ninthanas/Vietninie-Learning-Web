@@ -5,12 +5,12 @@ import { useLanguage } from '../../hooks/useLanguage';
 import { speak } from '../../services/audio';
 
 export default function DialogueStream({ conversation: c }) {
-  const { isLearningZh, speechLang } = useLanguage();
+  const { isLearningZh, speechLang, pick } = useLanguage();
   const [showPinyin, setShowPinyin] = useState(true);
   const [showTranslation, setShowTranslation] = useState(true);
 
   const primary = (l) => (isLearningZh ? l.zh : l.vi);
-  const playAll = () => speak(c.lines.map(primary).join('。 '), speechLang);
+  const playAll = () => speak(c.lines.map(primary).join(isLearningZh ? '。 ' : '. '), speechLang);
 
   return (
     <div className="grammar-detail-card">
@@ -22,8 +22,14 @@ export default function DialogueStream({ conversation: c }) {
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button type="button" className="btn btn-sm btn-primary" onClick={playAll}>▶️ {isLearningZh ? 'Nghe toàn bộ hội thoại' : '播放完整对话'}</button>
-          <button type="button" className="btn btn-sm btn-outline" onClick={() => setShowPinyin((v) => !v)}>{showPinyin ? '🙈 Ẩn Pinyin' : '👁️ Hiện Pinyin'}</button>
-          <button type="button" className="btn btn-sm btn-outline" onClick={() => setShowTranslation((v) => !v)}>{showTranslation ? '🙈 Ẩn bản dịch' : '👁️ Hiện bản dịch'}</button>
+          {isLearningZh && (
+            <button type="button" className="btn btn-sm btn-outline" onClick={() => setShowPinyin((v) => !v)}>
+              {pick(showPinyin ? '🙈 Ẩn Pinyin' : '👁️ Hiện Pinyin', showPinyin ? '🙈 隐藏拼音' : '👁️ 显示拼音')}
+            </button>
+          )}
+          <button type="button" className="btn btn-sm btn-outline" onClick={() => setShowTranslation((v) => !v)}>
+            {pick(showTranslation ? '🙈 Ẩn bản dịch' : '👁️ Hiện bản dịch', showTranslation ? '🙈 隐藏译文' : '👁️ 显示译文')}
+          </button>
         </div>
       </div>
 
@@ -37,7 +43,9 @@ export default function DialogueStream({ conversation: c }) {
                 <SpeakButton text={primary(line)} lang={speechLang}>🔊 {isLearningZh ? 'Nghe câu' : '听本句'}</SpeakButton>
               </div>
               <div style={{ fontSize: '1.18rem', fontWeight: 800 }}>{primary(line)}</div>
-              {showPinyin && <div style={{ color: 'var(--brand-primary)', fontSize: '0.92rem', fontWeight: 600, marginTop: 3 }}>{line.pinyin}</div>}
+              {isLearningZh && showPinyin && line.pinyin && (
+                <div style={{ color: 'var(--brand-primary)', fontSize: '0.92rem', fontWeight: 600, marginTop: 3 }}>{line.pinyin}</div>
+              )}
               {showTranslation && (
                 <div style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginTop: 6, paddingTop: 6, borderTop: '1px dashed var(--border-color)' }}>
                   {isLearningZh ? line.vi : line.zh}

@@ -9,6 +9,7 @@ import { useToast } from '../../hooks/useToast';
 import { getScriptPair, getTaiwanComparison } from '../../services/chineseScript';
 import { formatScript } from '../../services/chineseScript';
 import { pickFields } from '../../utils/helpers';
+import { isGenericUsageNote } from '../../utils/vietnameseExamples';
 
 /** Renders trusted HTML from the dataset (usage_note) with Traditional hints applied. */
 function UsageNote({ text }) {
@@ -21,7 +22,7 @@ function UsageNote({ text }) {
  * Vocabulary card. variant="preview" (home page, 4 cards) | "full" (list page with actions).
  */
 export default function VocabCard({ item, variant = 'full' }) {
-  const { isLearningZh, speechLang: _s } = useLanguage();
+  const { isLearningZh, pick } = useLanguage();
   const { learned, favorites, toggleFavorite, toggleLearned } = useProgress();
   const { openInsight } = useUI();
   const { showToast } = useToast();
@@ -52,12 +53,12 @@ export default function VocabCard({ item, variant = 'full' }) {
         <div className="vocab-card-header">
           <div style={{ display: 'flex', gap: preview ? 6 : 5, flexWrap: 'wrap', alignItems: 'center' }}>
             <Badge variant="rose">{item.level}</Badge>
-            {preview ? (
-              sp.differs && <Badge variant="gold" title="Chữ Phồn thể">🇹🇼 {sp.trad}</Badge>
+            {isLearningZh && (preview ? (
+              sp.differs && <Badge variant="gold" title="Chữ Phồn thể">繁: {sp.trad}</Badge>
             ) : (
               <TradBadge word={zhRef} />
-            )}
-            {!preview && twComp && <Badge variant="indigo">🇹🇼 Đài: {twComp.tw}</Badge>}
+            ))}
+            {isLearningZh && !preview && twComp && <Badge variant="indigo">{pick('Đài', '台湾')}: {twComp.tw}</Badge>}
           </div>
           <SpeakButton text={item.word} lang={f.speechLang} aria-label="Listen pronunciation">
             🔊 {isLearningZh ? 'Nghe' : preview ? '发音' : '听发音'}
@@ -65,7 +66,7 @@ export default function VocabCard({ item, variant = 'full' }) {
         </div>
 
         <div className="vocab-word-main">{word}</div>
-        <div className="vocab-pinyin">{f.phonetic}</div>
+        {f.phonetic && <div className="vocab-pinyin">{f.phonetic}</div>}
         <div className="vocab-meaning">{meaning}</div>
 
         <div className="vocab-example-box" style={{ marginBottom: 8 }}>
@@ -81,7 +82,7 @@ export default function VocabCard({ item, variant = 'full' }) {
           <div className="ex-native">{f.exNative}</div>
         </div>
 
-        {!preview && item.usage_note && (
+        {!preview && item.usage_note && (isLearningZh || !isGenericUsageNote(item.usage_note)) && (
           <div style={{ background: 'var(--bg-secondary)', borderLeft: '3px solid var(--brand-gold)', borderRadius: 8, padding: '8px 11px', marginBottom: 10, fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
             <UsageNote text={item.usage_note} />
           </div>

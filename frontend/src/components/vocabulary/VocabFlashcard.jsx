@@ -53,8 +53,8 @@ export default function VocabFlashcard({ items }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
         <Badge variant="indigo">Card {index + 1} / {total}</Badge>
         <div style={{ display: 'flex', gap: 6 }}>
-          <Badge variant="indigo">🇨🇳 简: {sp.simp}</Badge>
-          <Badge variant="gold">🇹🇼 繁: {sp.trad}</Badge>
+          {isLearningZh && <Badge variant="indigo">简: {sp.simp}</Badge>}
+          {isLearningZh && <Badge variant="gold">繁: {sp.trad}</Badge>}
           <Badge variant="jade">{f.topicLabel} ({item.level})</Badge>
         </div>
       </div>
@@ -77,9 +77,9 @@ export default function VocabFlashcard({ items }) {
           </div>
           <div className="flashcard-face flashcard-back">
             <div style={{ fontSize: '1.85rem', fontWeight: 800 }}>
-              {item.word} <span style={{ fontSize: '1rem', color: 'var(--brand-indigo)' }}>(简:{sp.simp} / 繁:{sp.trad})</span>
+              {item.word} {isLearningZh && <span style={{ fontSize: '1rem', color: 'var(--brand-indigo)' }}>(简:{sp.simp} / 繁:{sp.trad})</span>}
             </div>
-            <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--brand-primary)', margin: '4px 0' }}>{f.phonetic}</div>
+            {f.phonetic && <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--brand-primary)', margin: '4px 0' }}>{f.phonetic}</div>}
             <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--brand-secondary)', marginBottom: 10 }}>{f.meaning}</div>
             <div style={{ background: 'var(--bg-primary)', padding: '12px 16px', borderRadius: 14, width: '100%', fontSize: '0.9rem' }}>
               <div style={{ fontWeight: 700 }}>{isLearningZh ? <ScriptText text={f.exTarget} /> : f.exTarget}</div>

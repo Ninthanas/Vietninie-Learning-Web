@@ -31,24 +31,21 @@ export function ScriptSwitch() {
 
 /** Việt ⇄ 中 direction switch. */
 export function LanguageSwitch() {
-  const { nativeLang, toggleLanguage } = useLanguage();
+  const { nativeLang, toggleLanguage, pick } = useLanguage();
   const { showToast } = useToast();
   return (
     <button
       type="button"
       id="langSwitchBtn"
       className="lang-switch-btn"
-      aria-label="Switch Language"
-      title="Đổi hướng học Việt ⇄ Trung"
+      aria-label={pick('Đổi ngôn ngữ giao diện', '切换界面语言')}
+      title={pick('Đổi hướng học Việt ⇄ Trung', '切换学习方向：中文 ⇄ 越南语')}
       onClick={() => {
         toggleLanguage();
-        showToast(nativeLang === 'vi' ? '🇨🇳 已切换至：中国人学习越南语' : '🇻🇳 Đã chuyển sang: Người Việt học Tiếng Trung');
+        showToast(nativeLang === 'vi' ? '已切换至：中文界面（学越南语）' : 'Đã chuyển sang: Giao diện Tiếng Việt (Học Tiếng Trung)');
       }}
     >
-      <span>🇻🇳⇄🇨🇳</span>
-      <Trans k="switchLangBtn" className="switch-label-text">
-        VI / 中
-      </Trans>
+      <span>{nativeLang === 'zh' ? '中 ⇄ VI' : 'VI ⇄ 中'}</span>
     </button>
   );
 }

@@ -9,6 +9,7 @@ import CoreLessonModal from '../modals/CoreLessonModal';
 import OnboardingModal from '../modals/OnboardingModal';
 import WordInsightModal from '../modals/WordInsightModal';
 import ChatWidget from '../chat/ChatWidget';
+import AmbientMusic from '../common/AmbientMusic';
 import { useUI } from '../../hooks/useUI';
 
 /** Shell shared by every page: header, footer, mobile nav and all global popups. */
@@ -36,6 +37,7 @@ export default function Layout() {
       <CoreLessonModal />
       <OnboardingModal />
       <WordInsightModal />
+      <AmbientMusic />
       <ChatWidget />
     </>
   );

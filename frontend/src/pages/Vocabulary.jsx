@@ -44,14 +44,14 @@ function matches(item, f, sets) {
 }
 
 export default function Vocabulary() {
-  const { isLearningZh, t } = useLanguage();
+  const { isLearningZh, t, pick } = useLanguage();
   const { items, loading } = useVocabulary();
-  const { learned, favorites, review } = useProgress();
+  const { learned, favorites, review, mistakeCounts } = useProgress();
   const [params] = useSearchParams();
   const [mode, setMode] = useState(params.get('mode') === 'flashcard' ? 'flashcard' : 'list');
   const [filters, setFilters] = useState({ ...DEFAULT_FILTERS, topic: params.get('topic') || 'all', status: params.get('status') || 'all', query: params.get('q') || '' });
   const [page, setPage] = useState(1);
-  useDocumentTitle('Vietninie • ' + t('vocabPageTitle', 'Kho từ vựng'));
+  useDocumentTitle('Vietninie • ' + t('vocabulary', pick('Từ vựng', '词汇')));
 
   // Level / word-type values differ per direction: reset them when the direction changes.
   useEffect(() => {
@@ -60,10 +60,13 @@ export default function Vocabulary() {
   useEffect(() => setPage(1), [filters]);
 
   const wordTypes = useMemo(() => [...new Set(items.map((i) => i.word_type))].filter(Boolean), [items]);
-  const filtered = useMemo(
-    () => items.filter((i) => matches(i, filters, { learned, favorites, review })),
-    [items, filters, learned, favorites, review]
-  );
+  const filtered = useMemo(() => {
+    const list = items.filter((i) => matches(i, filters, { learned, favorites, review }));
+    if (filters.status === 'review') {
+      return [...list].sort((a, b) => (mistakeCounts[b.id] || 0) - (mistakeCounts[a.id] || 0));
+    }
+    return list;
+  }, [items, filters, learned, favorites, review, mistakeCounts]);
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const safePage = Math.min(page, Math.max(1, totalPages));
@@ -90,24 +93,32 @@ export default function Vocabulary() {
           <div>
             {activeTopic ? (
               <>
-                <button type="button" className="back-link" onClick={() => setFilters(DEFAULT_FILTERS)}>← Tất cả chủ đề</button>
+                <button type="button" className="back-link" onClick={() => setFilters(DEFAULT_FILTERS)}>{pick('← Tất cả chủ đề', '← 全部主题')}</button>
                 <h1 className="page-title">{cleanTopicName(isLearningZh ? activeTopic.topic.vi : activeTopic.topic.zh)}</h1>
-                <p className="page-sub">{activeTopic.done}/{activeTopic.total} từ đã học</p>
+                <p className="page-sub">{activeTopic.done}/{activeTopic.total} {pick('từ đã học', '词已掌握')}</p>
               </>
             ) : (
               <>
-                <h1 className="page-title">{t('vocabulary', 'Từ vựng')}</h1>
+                <h1 className="page-title">{t('vocabulary', pick('Từ vựng', '词汇'))}</h1>
                 <p className="page-sub">
                   {noFilters
-                    ? (isLearningZh ? `Chọn một chủ đề để bắt đầu. ${stats.length} chủ đề · ${items.length} từ.` : `选择一个主题开始。${stats.length} 个主题 · ${items.length} 词。`)
+                    ? (isLearningZh ? `Chọn một chủ đề để bắt đầu. ${stats.length} chủ đề · ${items.length} từ.` : `选择一个主题开始学习。共 ${stats.length} 个主题 · ${items.length} 词。`)
                     : (isLearningZh ? <>Tìm thấy <strong>{filtered.length}</strong> / {items.length} từ</> : <>筛选出 <strong>{filtered.length}</strong> / {items.length} 词</>)}
                 </p>
               </>
             )}
           </div>
-          <Button variant="outline" onClick={() => setMode(mode === 'flashcard' ? 'list' : 'flashcard')}>
-            {mode === 'flashcard' ? 'Xem danh sách' : 'Chơi Flashcard'}
-          </Button>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+            <Button variant="outline" to="/radicals">
+              {pick('50 Bộ thủ (Có hình)', '汉字部首图解')}
+            </Button>
+            <Button variant="outline" to="/specialized">
+              {pick('Từ vựng chuyên ngành', '行业词汇')}
+            </Button>
+            <Button variant="primary" onClick={() => setMode(mode === 'flashcard' ? 'list' : 'flashcard')}>
+              {mode === 'flashcard' ? pick('Xem danh sách', '列表模式') : pick('Học Flashcard', '闪卡模式')}
+            </Button>
+          </div>
         </div>
 
         <VocabToolbar filters={filters} onChange={setFilters} totalCount={items.length} wordTypes={wordTypes} />

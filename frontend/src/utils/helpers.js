@@ -31,14 +31,17 @@ export const LEVEL_OPTIONS = [
   { id: 'C2', vi: '👑 C2 (HSK 6)', zh: '👑 C2 / HSK 6' }
 ];
 
+import { getNaturalExamples } from './vietnameseExamples';
+
 /** Pick the right field of a vocabulary item depending on the learning direction. */
 export function pickFields(item, isLearningZh) {
+  const nat = isLearningZh ? null : getNaturalExamples(item);
   return {
-    phonetic: isLearningZh ? item.pinyin : item.pronunciation_guide,
+    phonetic: isLearningZh ? item.pinyin : '',
     meaning: isLearningZh ? item.meaning_vi : item.meaning_zh,
-    exTarget: (isLearningZh ? item.example_zh : item.example_vi) || '',
+    exTarget: isLearningZh ? item.example_zh || '' : nat.vi,
     exPinyin: isLearningZh ? item.example_pinyin : '',
-    exNative: (isLearningZh ? item.example_vi : item.example_zh) || '',
+    exNative: isLearningZh ? item.example_vi || '' : nat.zh,
     speechLang: isLearningZh ? 'zh-CN' : 'vi-VN',
     topicLabel: isLearningZh ? item.topic_label_vi : item.topic_label_zh
   };

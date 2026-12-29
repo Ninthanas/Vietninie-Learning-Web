@@ -11,11 +11,11 @@ import { getPref, setPref } from '../services/storage';
 import { matchesLevel } from '../utils/helpers';
 
 export default function Listening() {
-  const { isVi } = useLanguage();
+  const { isVi, pick } = useLanguage();
   const { items, loading } = useVocabulary();
   const { showToast } = useToast();
   const [level, setLevel] = useState(() => getPref('sentruc_listening_level') || getPref('sentruc_placement_level') || 'all');
-  useDocumentTitle('Vietninie • Luyện nghe');
+  useDocumentTitle('Vietninie • ' + pick('Luyện nghe', '听力练习'));
 
   const pool = useMemo(() => {
     if (!items.length) return [];

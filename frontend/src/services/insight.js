@@ -2,6 +2,7 @@
 // DEEP WORD INSIGHT — builds the "Giải mã từ vựng" data (pure; rendering is in components).
 // ============================================================================
 import { getScriptPair, getTaiwanComparison } from './chineseScript';
+import { getNaturalExamples, isGenericUsageNote } from '../utils/vietnameseExamples';
 
 const ICONS = ['🧬', '📘', '🔥', '💡'];
 
@@ -36,9 +37,10 @@ export function buildInsight(item, isLearningZh = true) {
   if (!item) return null;
   const word = item.word || '';
   const meaning = isLearningZh ? item.meaning_vi || '' : item.meaning_zh || '';
-  const phonetic = isLearningZh ? item.pinyin || '' : item.pronunciation_guide || '';
-  const exTarget = isLearningZh ? item.example_zh || '' : item.example_vi || '';
-  const exNative = isLearningZh ? item.example_vi || '' : item.example_zh || '';
+  const phonetic = isLearningZh ? item.pinyin || '' : '';
+  const nat = isLearningZh ? null : getNaturalExamples(item);
+  const exTarget = isLearningZh ? item.example_zh || '' : nat.vi;
+  const exNative = isLearningZh ? item.example_vi || '' : nat.zh;
   const topic = isLearningZh ? item.topic_label_vi || 'Giao tiếp' : item.topic_label_zh || '日常交际';
 
   const zhSource = isLearningZh ? word : meaning;
@@ -66,6 +68,10 @@ export function buildInsight(item, isLearningZh = true) {
         }
       ];
 
+  const effectiveNote = !isLearningZh && isGenericUsageNote(item.usage_note)
+    ? `💡 词性：${item.word_type || '常用词'} · 建议结合下方对话大声跟读两遍。`
+    : item.usage_note;
+
   return {
     word,
     meaning,
@@ -73,7 +79,7 @@ export function buildInsight(item, isLearningZh = true) {
     topic,
     scriptPair,
     twComp,
-    noteLines: splitInsightLines(item.usage_note),
+    noteLines: splitInsightLines(effectiveNote),
     miniDialogue
   };
 }

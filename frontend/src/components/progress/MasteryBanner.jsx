@@ -16,8 +16,14 @@ export default function MasteryBanner({ learned, total, onSeed }) {
           </p>
         </div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <Button size="sm" variant="outline" onClick={onSeed}>✨ {isLearningZh ? 'Nạp tiến độ mẫu (1.284 từ - 75%)' : '加载演示数据 (1,284 词)'}</Button>
-          <Button size="sm" to="/vocabulary?mode=flashcard">🃏 {isLearningZh ? 'Ôn tập SRS ngay' : '立即复习闪卡'}</Button>
+          {learned === 0 && (
+            <Button size="sm" variant="outline" onClick={onSeed}>
+              ✨ {isLearningZh ? 'Nạp tiến độ mẫu' : '加载演示数据'}
+            </Button>
+          )}
+          <Button size="sm" to="/vocabulary?status=review&mode=flashcard">
+            {isLearningZh ? 'Ôn tập SRS ngay' : '立即复习闪卡'}
+          </Button>
         </div>
       </div>
       <ProgressBar percent={pct} minPercent={3} height={16} style={{ margin: '18px 0 8px' }} />

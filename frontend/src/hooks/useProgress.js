@@ -15,6 +15,7 @@ export function useProgress() {
       learned: storage.getLearnedIds(dir),
       favorites: storage.getFavoriteIds(dir),
       review: storage.getNeedsReviewIds(dir),
+      mistakeCounts: storage.getMistakeCounts(dir),
       streak: storage.getStreak(),
       quizAccuracy: storage.getQuizAverageAccuracy(),
       last7Days: storage.getLast7DaysActivity(),
@@ -30,6 +31,8 @@ export function useProgress() {
     toggleFavorite: (id) => storage.toggleFavorite(dir, id),
     markLearned: (id, status = true) => storage.markLearned(dir, id, status),
     rateSrs: (id, rating) => storage.recordSrsReview(dir, id, rating),
+    recordWordMistake: (id) => storage.recordWordMistake(dir, id),
+    reduceWordMistake: (id) => storage.reduceWordMistake(dir, id),
     saveQuizResult: storage.saveQuizResult
   };
 }

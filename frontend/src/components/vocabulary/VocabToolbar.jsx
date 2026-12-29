@@ -3,16 +3,22 @@ import { useLanguage } from '../../hooks/useLanguage';
 import { getTopics } from '../../services/dataService';
 
 const TABS = [
-  ['all', 'Chủ đề'],
-  ['learned', 'Đã học'],
-  ['favorite', 'Yêu thích'],
-  ['review', 'Cần ôn']
+  ['all', 'Chủ đề', '全部主题'],
+  ['learned', 'Đã học', '已掌握'],
+  ['favorite', 'Yêu thích', '收藏夹'],
+  ['review', 'Cần ôn', '待复习']
 ];
-const STATUS_OPTIONS = [['all', 'Mọi trạng thái'], ['learned', 'Đã học'], ['unlearned', 'Chưa học'], ['favorite', 'Yêu thích'], ['review', 'Cần ôn (SRS)']];
+const STATUS_OPTIONS = [
+  ['all', 'Mọi trạng thái', '全部状态'],
+  ['learned', 'Đã học', '已掌握'],
+  ['unlearned', 'Chưa học', '未学习'],
+  ['favorite', 'Yêu thích', '收藏夹'],
+  ['review', 'Cần ôn (SRS)', '待复习 (SRS)']
+];
 
-/** Search + quick tabs; the detailed filters sit behind a "Lọc" button so the page stays calm. */
+/** Search + quick tabs; the detailed filters sit behind a filter toggle so the page stays calm. */
 export default function VocabToolbar({ filters, onChange, totalCount, wordTypes }) {
-  const { isLearningZh } = useLanguage();
+  const { isLearningZh, pick } = useLanguage();
   const [open, setOpen] = useState(false);
   const topics = getTopics();
   const levels = isLearningZh ? ['HSK 1', 'HSK 2', 'HSK 3', 'HSK 4', 'HSK 5', 'HSK 6'] : ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
@@ -28,39 +34,39 @@ export default function VocabToolbar({ filters, onChange, totalCount, wordTypes 
             type="search"
             value={filters.query}
             onChange={(e) => set({ query: e.target.value })}
-            placeholder={isLearningZh ? 'Tìm chữ Hán, pinyin, nghĩa Việt' : '搜索越南语或中文'}
-            aria-label="Tìm từ vựng"
+            placeholder={isLearningZh ? 'Tìm chữ Hán, pinyin, nghĩa Việt...' : '搜索越南语或中文词汇...'}
+            aria-label={pick('Tìm từ vựng', '搜索词汇')}
           />
         </div>
         <button type="button" className="btn btn-outline filter-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          Lọc{activeCount ? ` (${activeCount})` : ''}
+          {pick('Lọc', '筛选')}{activeCount ? ` (${activeCount})` : ''}
         </button>
       </div>
 
-      <div className="status-pills" role="tablist" aria-label="Nhóm từ">
-        {TABS.map(([id, label]) => (
+      <div className="status-pills" role="tablist" aria-label={pick('Nhóm từ', '词汇分组')}>
+        {TABS.map(([id, vi, zh]) => (
           <button key={id} type="button" role="tab" aria-selected={filters.status === id} className={`status-pill ${filters.status === id ? 'active' : ''}`} onClick={() => set({ status: id, topic: id === 'all' ? filters.topic : 'all' })}>
-            {label}
+            {pick(vi, zh)}
           </button>
         ))}
       </div>
 
       {open && (
         <div className="filter-controls-grid filter-panel-open">
-          <select className="filter-select" aria-label="Chủ đề" value={filters.topic} onChange={(e) => set({ topic: e.target.value })}>
+          <select className="filter-select" aria-label={pick('Chủ đề', '主题')} value={filters.topic} onChange={(e) => set({ topic: e.target.value })}>
             <option value="all">{isLearningZh ? `Tất cả chủ đề (${totalCount} từ)` : `全部主题 (${totalCount} 词)`}</option>
             {topics.map((tp) => <option key={tp.key} value={tp.key}>{isLearningZh ? tp.vi : tp.zh}</option>)}
           </select>
-          <select className="filter-select" aria-label="Cấp độ" value={filters.level} onChange={(e) => set({ level: e.target.value })}>
+          <select className="filter-select" aria-label={pick('Cấp độ', '级别')} value={filters.level} onChange={(e) => set({ level: e.target.value })}>
             <option value="all">{isLearningZh ? 'Mọi cấp độ (HSK 1–6)' : '所有等级 (A1–C2)'}</option>
             {levels.map((l) => <option key={l} value={l}>{l}</option>)}
           </select>
-          <select className="filter-select" aria-label="Từ loại" value={filters.wordType} onChange={(e) => set({ wordType: e.target.value })}>
+          <select className="filter-select" aria-label={pick('Từ loại', '词性')} value={filters.wordType} onChange={(e) => set({ wordType: e.target.value })}>
             <option value="all">{isLearningZh ? 'Mọi từ loại' : '所有词性'}</option>
             {wordTypes.map((w) => <option key={w} value={w}>{w}</option>)}
           </select>
-          <select className="filter-select" aria-label="Trạng thái" value={filters.status} onChange={(e) => set({ status: e.target.value })}>
-            {STATUS_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          <select className="filter-select" aria-label={pick('Trạng thái', '状态')} value={filters.status} onChange={(e) => set({ status: e.target.value })}>
+            {STATUS_OPTIONS.map(([v, vi, zh]) => <option key={v} value={v}>{pick(vi, zh)}</option>)}
           </select>
         </div>
       )}

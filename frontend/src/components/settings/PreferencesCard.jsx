@@ -6,7 +6,7 @@ import { useVocabulary } from '../../hooks/useVocabulary';
 import { resetProgress } from '../../services/storage';
 
 export default function PreferencesCard() {
-  const { isLearningZh, learningLang, setNativeLang } = useLanguage();
+  const { isLearningZh, learningLang, setNativeLang, pick } = useLanguage();
   const { isDark, toggleTheme } = useTheme();
   const { showToast } = useToast();
   const { items } = useVocabulary();
@@ -16,13 +16,13 @@ export default function PreferencesCard() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'sentruc-vocabulary-export.json';
+    a.download = 'vietninie-vocabulary-export.json';
     a.click();
     URL.revokeObjectURL(url);
   };
   const reset = () => {
     resetProgress(learningLang);
-    showToast('🗑️ Đã đặt lại tiến độ học của hướng hiện tại!');
+    showToast(pick('🗑️ Đã đặt lại tiến độ học!', '🗑️ 已重置当前方向的学习记录！'));
   };
 
   const label = { fontWeight: 700, display: 'block', marginBottom: 8 };
@@ -40,7 +40,9 @@ export default function PreferencesCard() {
 
       <div style={{ marginBottom: 18 }}>
         <label style={label}>{isLearningZh ? 'Chế độ giao diện (Light / Dark Mode):' : '主题外观模式：'}</label>
-        <Button variant="outline" onClick={toggleTheme}>{isDark ? '☀️ Chuyển sang Light Mode' : '🌙 Chuyển sang Dark Mode'}</Button>
+        <Button variant="outline" onClick={toggleTheme}>
+          {pick(isDark ? '☀️ Chuyển sang chế độ Sáng' : '🌙 Chuyển sang chế độ Tối', isDark ? '☀️ 切换为浅色模式' : '🌙 切换为深色模式')}
+        </Button>
       </div>
 
       <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: 18, marginTop: 18 }}>

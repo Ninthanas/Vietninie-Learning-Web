@@ -105,21 +105,61 @@ export function recordSrsReview(dir, id, rating) {
   };
   writeJson(key('srs', dir), map);
   pushProgress('srs', dir, id, map[id]);
-  if (rating >= 3) markLearned(dir, id, true, false);
-  else if (rating === 1) markLearned(dir, id, false, false);
+  if (rating >= 3) {
+    markLearned(dir, id, true, false);
+    reduceWordMistake(dir, id, false);
+  } else if (rating === 1) {
+    markLearned(dir, id, false, false);
+    recordWordMistake(dir, id, false);
+  }
   logDailyStudy(1, false);
   emit();
   return map[id];
 }
 
+export const getMistakeCounts = (dir) => readJson(key('mistakes', dir), {});
+
+export function recordWordMistake(dir, id, notify = true) {
+  const map = getMistakeCounts(dir);
+  const k = String(id);
+  map[k] = (map[k] || 0) + 1;
+  writeJson(key('mistakes', dir), map);
+  const srs = getSrsMap(dir);
+  srs[k] = {
+    rating: 1,
+    reps: (srs[k]?.reps || 0) + 1,
+    lastReviewed: Date.now(),
+    nextReview: Date.now()
+  };
+  writeJson(key('srs', dir), srs);
+  if (notify) emit();
+  return map[k];
+}
+
+export function reduceWordMistake(dir, id, notify = true) {
+  const map = getMistakeCounts(dir);
+  const k = String(id);
+  if (!map[k]) return 0;
+  if (map[k] <= 1) delete map[k];
+  else map[k] -= 1;
+  writeJson(key('mistakes', dir), map);
+  if (notify) emit();
+  return map[k] || 0;
+}
+
 export function getNeedsReviewIds(dir) {
   const map = getSrsMap(dir);
+  const mistakes = getMistakeCounts(dir);
   const now = Date.now();
-  return new Set(
+  const ids = new Set(
     Object.keys(map)
       .filter((id) => map[id].rating <= 2 || map[id].nextReview <= now)
       .map(Number)
   );
+  Object.keys(mistakes).forEach((id) => {
+    if (mistakes[id] > 0) ids.add(Number(id));
+  });
+  return ids;
 }
 
 // ---------------------------------------------------------------- streak & daily log
@@ -148,7 +188,6 @@ export const getStreak = () => Number(localStorage.getItem('sentruc_streak') || 
 
 export function getLast7DaysActivity() {
   const log = readJson('sentruc_daily_log', {});
-  const fallbackCounts = [18, 24, 15, 32, 28, 36, 22];
   const result = [];
   for (let i = 6; i >= 0; i--) {
     const d = new Date(Date.now() - i * 86400000);
@@ -156,7 +195,7 @@ export function getLast7DaysActivity() {
     result.push({
       date: iso,
       label: `${d.getDate()}/${d.getMonth() + 1}`,
-      count: log[iso] !== undefined ? log[iso] : fallbackCounts[6 - i]
+      count: Number(log[iso] || 0)
     });
   }
   return result;
@@ -219,6 +258,7 @@ export function resetProgress(dir) {
   localStorage.removeItem(key('learned', dir));
   localStorage.removeItem(key('favorites', dir));
   localStorage.removeItem(key('srs', dir));
+  localStorage.removeItem(key('mistakes', dir));
   pushReset(dir);
   emit();
 }
@@ -232,6 +272,13 @@ export function seedDemoProgress(dir, vocab) {
     srsMap[item.id] = { rating: 2, reps: 2, lastReviewed: Date.now() - 86400000, nextReview: Date.now() - 1000 };
   });
   writeJson(key('srs', dir), srsMap);
+  const demoLog = {};
+  const demoCounts = [18, 24, 15, 32, 28, 36, 22];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86400000);
+    demoLog[d.toISOString().slice(0, 10)] = demoCounts[6 - i];
+  }
+  writeJson('sentruc_daily_log', demoLog);
   emit();
 }
 
@@ -241,6 +288,23 @@ export const setPref = (name, value) => {
   localStorage.setItem(name, value);
   emit();
 };
+
+const LEVEL_MAP = {
+  beginner: 'A1',
+  elementary: 'A2',
+  intermediate: 'B1',
+  advanced: 'C1'
+};
+
+/** Normalize user's placement or onboarding level to a CEFR tag ('A1'..'C2'). */
+export function getUserCefrLevel() {
+  const placed = (localStorage.getItem('sentruc_placement_level') || '').toUpperCase().match(/\b([ABC][12])\b/);
+  if (placed) return placed[1];
+  const raw = (localStorage.getItem('sentruc_user_level') || '').trim();
+  const direct = raw.toUpperCase().match(/\b([ABC][12])\b/);
+  if (direct) return direct[1];
+  return LEVEL_MAP[raw.toLowerCase()] || 'A1';
+}
 
 // ---------------------------------------------------------------- server sync helpers
 /** Snapshot of the local progress in the shape the API's /sync endpoint expects. */

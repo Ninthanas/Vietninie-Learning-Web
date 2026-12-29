@@ -25,14 +25,23 @@ const endpoints = {
 };
 
 const cache = new Map();
+const hasStaleBoilerplate = (data) =>
+  Array.isArray(data) && data.some((x) => /chuyện liên quan đến/i.test(x?.example_vi || ''));
+
 function load(name) {
   if (!cache.has(name)) {
     cache.set(
       name,
-      fetchDataset(endpoints[name]).then((remote) => remote || loaders[name]().then((m) => m.default))
+      fetchDataset(endpoints[name]).then((remote) =>
+        remote && !hasStaleBoilerplate(remote) ? remote : loaders[name]().then((m) => m.default)
+      )
     );
   }
   return cache.get(name);
+}
+
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => cache.clear());
 }
 
 export const getBaseVocabulary = (dir) => load(dir === 'zh' ? 'zhVocab' : 'viVocab');

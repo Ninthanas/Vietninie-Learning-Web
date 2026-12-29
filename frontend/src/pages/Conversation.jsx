@@ -9,10 +9,10 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { getConversations } from '../services/dataService';
 
 export default function Conversation() {
-  const { isLearningZh } = useLanguage();
+  const { isLearningZh, pick } = useLanguage();
   const { data: list, loading } = useAsyncData(() => getConversations(), []);
   const [active, setActive] = useState(0);
-  useDocumentTitle('Vietninie • Hội thoại');
+  useDocumentTitle('Vietninie • ' + pick('Hội thoại', '情景对话'));
 
   return (
     <section className="section-block">

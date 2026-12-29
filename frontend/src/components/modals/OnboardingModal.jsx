@@ -42,7 +42,7 @@ export default function OnboardingModal() {
       <div className="onboarding-modal">
         <button
           type="button"
-          title="Đóng"
+          title="关闭 / Đóng"
           onClick={closeOnboarding}
           style={{
             position: 'absolute', top: 14, right: 16, background: 'var(--bg-tertiary)', border: '1px solid var(--border-color)',
@@ -53,27 +53,31 @@ export default function OnboardingModal() {
           ✕
         </button>
         <LogoMark size={88} />
-        <Trans k="onboardTitle" as="h2" id="onboardModalTitle" style={{ fontSize: '1.35rem' }}>
-          Chào mừng bạn đến với Vietninie (越学越辣)! 🌶️
-        </Trans>
-        <Trans k="onboardSubtitle" as="p" style={{ color: 'var(--text-secondary)', marginTop: 6 }}>
-          Hãy chọn ngôn ngữ mẹ đẻ của bạn để hệ thống thiết lập chương trình học:
-        </Trans>
+        <h2 id="onboardModalTitle" style={{ fontSize: '1.35rem' }}>
+          欢迎来到 Vietninie (越学越辣)! 🌶️
+          <div style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-secondary)', marginTop: 4 }}>
+            Chào mừng bạn đến với Vietninie!
+          </div>
+        </h2>
+        <p style={{ color: 'var(--text-secondary)', marginTop: 6 }}>
+          请选择您的母语，系统将为您匹配学习方案：<br />
+          <span style={{ fontSize: '0.88rem' }}>Hãy chọn ngôn ngữ mẹ đẻ của bạn để thiết lập chương trình học:</span>
+        </p>
 
         <div className="onboarding-grid">
-          <div className={`onboarding-card ${nativeLang === 'vi' ? 'selected' : ''}`} tabIndex={0} onClick={() => setNativeLang('vi')}>
-            <span className="flag">🇻🇳</span>
-            <h3>Tôi là người Việt Nam</h3>
-            <p>Giao diện Tiếng Việt<br /><strong>Học Tiếng Trung 🇨🇳 (HSK 1–6)</strong></p>
-          </div>
           <div className={`onboarding-card ${nativeLang === 'zh' ? 'selected' : ''}`} tabIndex={0} onClick={() => setNativeLang('zh')}>
             <span className="flag">🇨🇳</span>
             <h3>我是中国人</h3>
             <p>中文界面<br /><strong>学习越南语 🇻🇳 (A1–C2 词汇)</strong></p>
           </div>
+          <div className={`onboarding-card ${nativeLang === 'vi' ? 'selected' : ''}`} tabIndex={0} onClick={() => setNativeLang('vi')}>
+            <span className="flag">🇻🇳</span>
+            <h3>Tôi là người Việt Nam</h3>
+            <p>Giao diện Tiếng Việt<br /><strong>Học Tiếng Trung 🇨🇳 (HSK 1–6)</strong></p>
+          </div>
         </div>
 
-        <Trans k="onboardLevelTitle" as="h4" style={{ marginTop: 16 }}>Bạn đang ở trình độ nào? / 您目前的水平是？</Trans>
+        <h4 style={{ marginTop: 16 }}>您目前的水平是？ / Bạn đang ở trình độ nào?</h4>
         <div className="level-grid">
           {LEVELS.map((l) => (
             <Trans key={l.id} k={l.key} as="button" type="button" className={`level-btn ${level === l.id ? 'selected' : ''}`} onClick={() => pickLevel(l.id)}>
@@ -95,7 +99,7 @@ export default function OnboardingModal() {
               openPlacement();
             }}
           >
-            🎯 Làm bài Test đầu vào
+            {nativeLang === 'zh' ? '🎯 水平测试 / Test đầu vào' : '🎯 Làm bài Test đầu vào / 水平测试'}
           </button>
         </div>
       </div>

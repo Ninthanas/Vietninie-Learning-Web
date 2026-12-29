@@ -9,7 +9,9 @@ export default function GrammarDetail({ grammar: g, total }) {
     <div className="grammar-detail-card">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
         <Badge variant="rose">{g.level}</Badge>
-        <span style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>Chuyên đề {g.id} / {total}</span>
+        <span style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+          {isLearningZh ? `Chuyên đề ${g.id} / ${total}` : `专题 ${g.id} / ${total}`}
+        </span>
       </div>
       <h2 style={{ fontSize: '1.8rem', fontWeight: 800, marginBottom: 12 }}>{g.title}</h2>
 

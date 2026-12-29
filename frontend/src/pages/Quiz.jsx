@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Trans from '../components/common/Trans';
 import LevelPills from '../components/common/LevelPills';
 import Loading from '../components/common/Loading';
@@ -15,21 +16,22 @@ import { getPref, setPref } from '../services/storage';
 import { buildQuestions, getActivePool } from '../utils/quiz';
 
 export default function Quiz() {
-  const { isVi, isLearningZh } = useLanguage();
+  const { isVi, isLearningZh, pick } = useLanguage();
   const { items, loading } = useVocabulary();
-  const { markLearned, saveQuizResult } = useProgress();
+  const { markLearned, saveQuizResult, mistakeCounts, recordWordMistake, reduceWordMistake } = useProgress();
   const { showToast } = useToast();
+  const [params] = useSearchParams();
   useDocumentTitle('Vietninie • Quiz');
 
   const [level, setLevel] = useState(() => getPref('sentruc_quiz_level') || getPref('sentruc_placement_level') || 'all');
-  const [mode, setMode] = useState('word');
+  const [mode, setMode] = useState(() => params.get('mode') || 'word');
   const [round, setRound] = useState(0);
   const [index, setIndex] = useState(0);
   const [score, setScore] = useState(0);
 
   const pool = useMemo(() => getActivePool(items, level), [items, level]);
   const questions = useMemo(
-    () => (mode === 'matching' ? [] : buildQuestions(pool, mode, isLearningZh)),
+    () => (mode === 'matching' ? [] : buildQuestions(pool, mode, isLearningZh, 10, mistakeCounts)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [pool, mode, round, isLearningZh]
   );
@@ -53,9 +55,13 @@ export default function Quiz() {
   };
 
   const onAnswer = (correct) => {
+    const itemId = questions[index].item.id;
     if (correct) {
       setScore((s) => s + 1);
-      markLearned(questions[index].item.id, true);
+      markLearned(itemId, true);
+      reduceWordMistake(itemId);
+    } else {
+      recordWordMistake(itemId);
     }
     setIndex((i) => i + 1);
   };
@@ -67,8 +73,10 @@ export default function Quiz() {
       <div className="container">
         <div className="section-header">
           <div>
-            <Trans k="quiz" as="h1" style={{ fontSize: '2rem', fontWeight: 800 }}>Đấu Trường Kiểm Tra 8 Chế Độ (Interactive Quiz)</Trans>
-            <p style={{ color: 'var(--text-secondary)' }}>Chọn một chế độ, làm xong mới sang chế độ khác.</p>
+            <Trans k="quiz" as="h1" style={{ fontSize: '2rem', fontWeight: 800 }}>{pick('Đấu Trường Kiểm Tra 8 Chế Độ', '8 种互动测验模式')}</Trans>
+            <p style={{ color: 'var(--text-secondary)' }}>
+              {pick('Chọn một chế độ để bắt đầu. Từ làm sai sẽ được ưu tiên ôn lại.', '选择一种模式开始练习，答错的词汇会自动加入优先复习。')}
+            </p>
           </div>
         </div>
 

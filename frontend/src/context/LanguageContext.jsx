@@ -12,7 +12,7 @@ const SCRIPT_ORDER = ['simplified', 'traditional', 'both'];
  * scriptMode  : 'simplified' | 'traditional' | 'both'
  */
 export function LanguageProvider({ children }) {
-  const [nativeLang, setNativeLangState] = useState(() => (localStorage.getItem('sentruc_native_lang') === 'zh' ? 'zh' : 'vi'));
+  const [nativeLang, setNativeLangState] = useState(() => (localStorage.getItem('sentruc_native_lang') === 'vi' ? 'vi' : 'zh'));
   const [scriptMode, setScriptModeState] = useState(() => {
     const saved = localStorage.getItem('vietninie_zh_script');
     return SCRIPT_ORDER.includes(saved) ? saved : 'both';

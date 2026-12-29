@@ -30,10 +30,25 @@ function normalise(list, dir) {
   return list
     .map((x) =>
       dir === 'zh'
-        ? { id: `zh${x.id}`, word: x.word, meaning: x.meaning_vi, level: x.cefr, type: x.word_type, example: x.example_zh, exampleNative: x.example_vi }
-        : { id: `vi${x.id}`, word: x.word, meaning: x.meaning_zh, level: x.level, type: x.word_type, example: x.example_vi, exampleNative: x.example_zh }
+        ? { id: `zh${x.id}`, word: x.word, meaning: x.meaning_vi, level: x.cefr, type: x.word_type, topic: x.topic || x.topic_key || '', example: x.example_zh, exampleNative: x.example_vi }
+        : { id: `vi${x.id}`, word: x.word, meaning: x.meaning_zh, level: x.level, type: x.word_type, topic: x.topic_key || x.topic || '', example: x.example_vi, exampleNative: x.example_zh }
     )
     .filter((x) => x.word && x.meaning && LEVELS.includes(x.level) && String(x.meaning).length <= 42);
+}
+
+const BOILERPLATE_RE = /chuyện liên quan đến|在越南，与.*相关的事物/i;
+const META_STUDY_RE = /sổ tay từ vựng|cách dùng từ|thanh điệu nhé|flashcard trước khi ngủ|hội thoại hôm nay|bài nghe vừa rồi|tra từ điển mới hiểu|giáo trình có một mục|今天学到的新词是|放进闪卡里复习|听听力时注意分辨|这个单元里/i;
+
+function isCleanClozeSentence(example, word) {
+  const ex = String(example || '').trim();
+  const w = String(word || '').trim();
+  if (!ex || ex.length < 15 || ex === w) return false;
+  if (BOILERPLATE_RE.test(ex) || META_STUDY_RE.test(ex)) return false;
+  const re = new RegExp(escapeRe(w), 'i');
+  if (!re.test(ex)) return false;
+  const blanked = ex.replace(re, '＿＿＿');
+  if (/[“"']\s*＿＿＿\s*[”"']/.test(blanked)) return false;
+  return true;
 }
 
 const TEXT = {
@@ -46,33 +61,69 @@ const TEXT = {
   grammar: { vi: 'Chọn đáp án đúng', zh: '选择正确答案' }
 };
 
+// Group closely related topics so cloze distractors never share the same semantic field
+// (e.g. don't mix "bún bò Huế" / "xoài" / "sinh tố" in "đặt ___ giao tận công ty").
+const SEMANTIC_CLUSTER = {
+  food: 'edible', drinks: 'edible', restaurant: 'edible', plants: 'edible',
+  clothing: 'wearable', shopping: 'wearable',
+  family: 'person', people: 'person', pronouns: 'person',
+  time: 'when', dates: 'when', time_words: 'when',
+  travel: 'place', hotel: 'place', airport: 'place', transport: 'place', city: 'place', places: 'place',
+  housing: 'home', household: 'home',
+  work: 'office', office: 'office', business: 'office', finance: 'office', marketing: 'office',
+  technology: 'tech', internet: 'tech', phone: 'tech', social_media: 'tech', data_ai: 'tech', gaming: 'tech',
+  health: 'body', body: 'body',
+  emotions: 'feeling', personality: 'feeling',
+  nature: 'outdoors', weather: 'outdoors', animals: 'outdoors',
+  sports: 'leisure', entertainment: 'leisure', movies: 'leisure', music: 'leisure',
+  adverbs: 'func', conjunctions: 'func', prepositions: 'func', degree_words: 'func'
+};
+const clusterOf = (topic) => SEMANTIC_CLUSTER[String(topic || '').toLowerCase()] || String(topic || '').toLowerCase();
+
 // distractors: same word type, same level first, similar length, no overlapping meaning
-function pickDistractors(target, pool, field, count = 3, excludeText = '') {
+function pickDistractors(target, pool, field, count = 3, excludeText = '', differentTopic = false) {
   const ti = LEVELS.indexOf(target.level);
   const tKey = plain(target[field]);
-  const scored = pool
-    .filter((c) => c.id !== target.id && c.type === target.type)
-    .filter((c) => Math.abs(LEVELS.indexOf(c.level) - ti) <= 1)
-    .filter((c) => {
+  const tCluster = clusterOf(target.topic);
+  const filterPool = (strictTopic) =>
+    pool
+      .filter((c) => c.id !== target.id && c.type === target.type)
+      .filter((c) => Math.abs(LEVELS.indexOf(c.level) - ti) <= 1)
+      .filter((c) => !strictTopic || !tCluster || !clusterOf(c.topic) || clusterOf(c.topic) !== tCluster)
+      .filter((c) => {
+        const k = plain(c[field]);
+        return k && k !== tKey && !k.includes(tKey) && !tKey.includes(k);
+      })
+      .filter((c) => !excludeText || !excludeText.toLowerCase().includes(String(c.word).toLowerCase()))
+      .map((c) => ({
+        c,
+        s: Math.abs(String(c[field]).length - String(target[field]).length) + Math.abs(LEVELS.indexOf(c.level) - ti) * 3 + rand() * 6
+      }))
+      .sort((a, b) => a.s - b.s);
+
+  const collect = (scored) => {
+    const seen = new Set();
+    const seenClusters = new Set();
+    const out = [];
+    for (const { c } of scored) {
       const k = plain(c[field]);
-      return k && k !== tKey && !k.includes(tKey) && !tKey.includes(k);
-    })
-    .filter((c) => !excludeText || !excludeText.toLowerCase().includes(String(c.word).toLowerCase()))
-    .map((c) => ({
-      c,
-      s: Math.abs(String(c[field]).length - String(target[field]).length) + Math.abs(LEVELS.indexOf(c.level) - ti) * 3 + rand() * 6
-    }))
-    .sort((a, b) => a.s - b.s);
-  const seen = new Set();
-  const out = [];
-  for (const { c } of scored) {
-    const k = plain(c[field]);
-    if (seen.has(k)) continue;
-    seen.add(k);
-    out.push(c);
-    if (out.length === count) break;
+      const cl = clusterOf(c.topic);
+      if (seen.has(k)) continue;
+      if (differentTopic && cl && seenClusters.has(cl)) continue;
+      seen.add(k);
+      if (cl) seenClusters.add(cl);
+      out.push(c);
+      if (out.length === count) break;
+    }
+    return out;
+  };
+
+  if (differentTopic) {
+    const strict = collect(filterPool(true));
+    if (strict.length === count) return strict;
   }
-  return out.length === count ? out : null;
+  const fallback = collect(filterPool(false));
+  return fallback.length === count ? fallback : null;
 }
 
 function finish(base, correctText, wrongTexts) {
@@ -101,11 +152,10 @@ function makeRecall(w, pool, isVi) {
 }
 
 function makeCloze(w, pool, isVi) {
-  if (!w.example || w.example.trim() === w.word || w.example.length < 6) return null;
+  if (!isCleanClozeSentence(w.example, w.word)) return null;
   const re = new RegExp(escapeRe(w.word), 'i');
-  if (!re.test(w.example)) return null;
   const sentence = w.example.replace(re, '＿＿＿');
-  const d = pickDistractors(w, pool, 'word', 3, w.example);
+  const d = pickDistractors(w, pool, 'word', 3, w.example, true);
   if (!d) return null;
   return finish(
     {
@@ -113,8 +163,8 @@ function makeCloze(w, pool, isVi) {
       prompt: TEXT.cloze[isVi ? 'vi' : 'zh'],
       stem: sentence,
       stemClass: 'sentence',
-      // the translation pins down which word fits (several verbs/nouns could fit the blank otherwise)
-      hint: w.exampleNative || ''
+      // Do NOT show native-language translation in a placement test (it spoils the answer!)
+      hint: ''
     },
     w.word,
     d.map((x) => x.word)
@@ -129,11 +179,23 @@ function grammarLevel(g, dir) {
   return LEVELS.includes(g.level) ? g.level : 'A1';
 }
 
+function stripOptionGloss(options) {
+  const cleaned = options.map((o) => String(o).replace(/\s*[（(][^）)]*[）)]/g, '').trim());
+  const allNonEmpty = cleaned.every(Boolean);
+  const allUnique = new Set(cleaned.map((x) => x.toLowerCase())).size === cleaned.length;
+  return allNonEmpty && allUnique ? cleaned : options;
+}
+
 function makeGrammar(g, isVi) {
   const q = g.quiz;
   if (!q || !Array.isArray(q.options) || q.options.length < 3 || q.answerIndex == null) return null;
-  const correct = q.options[q.answerIndex];
-  return finish({ type: 'grammar', prompt: TEXT.grammar[isVi ? 'vi' : 'zh'], stem: q.question, stemClass: 'sentence', hint: '' }, correct, q.options.filter((_, i) => i !== q.answerIndex));
+  const displayOptions = stripOptionGloss(q.options);
+  const correct = displayOptions[q.answerIndex];
+  return finish(
+    { type: 'grammar', prompt: TEXT.grammar[isVi ? 'vi' : 'zh'], stem: q.question, stemClass: 'sentence', hint: '' },
+    correct,
+    displayOptions.filter((_, i) => i !== q.answerIndex)
+  );
 }
 
 /** Build the whole test. dir = language being learned ('zh' | 'vi'); isVi = UI language is Vietnamese. */

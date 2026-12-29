@@ -1,11 +1,12 @@
 // Single source of truth for navigation: 5 main areas (desktop header + mobile bottom bar).
 export const NAV_ITEMS = [
-  { to: '/', key: 'home', label: 'Trang chủ', icon: 'home', end: true },
-  { to: '/vocabulary', key: 'vocabulary', label: 'Từ vựng', icon: 'book' },
-  { to: '/grammar', key: 'grammar', label: 'Ngữ pháp', icon: 'lines' },
-  { to: '/practice', key: 'practice', label: 'Luyện tập', icon: 'bolt', match: ['/practice', '/quiz', '/listening', '/conversation'] },
-  { to: '/specialized', key: 'specialized', label: 'Chuyên ngành', icon: 'bag' }
+  { to: '/', key: 'home', label: '首页', icon: 'home', end: true },
+  { to: '/vocabulary', key: 'vocabulary', label: '词汇', icon: 'book', match: ['/vocabulary', '/specialized', '/radicals'] },
+  { to: '/grammar', key: 'grammar', label: '语法', icon: 'lines' },
+  { to: '/practice', key: 'practice', label: '练习', icon: 'bolt', match: ['/practice', '/quiz', '/listening', '/conversation'] },
+  { to: '/progress', key: 'myLearning', label: '我的学习', icon: 'user' }
 ];
 
-export const SETTINGS_ITEM = { to: '/settings', key: 'settings', label: 'Cài đặt' };
-export const PROGRESS_ITEM = { to: '/progress', key: 'progress', label: 'Tiến độ' };
+export const SETTINGS_ITEM = { to: '/settings', key: 'settings', label: '设置' };
+export const PROGRESS_ITEM = { to: '/progress', key: 'myLearning', label: '我的学习' };
+export const SPECIALIZED_ITEM = { to: '/specialized', key: 'specialized', label: '专业词汇' };

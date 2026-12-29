@@ -9,7 +9,7 @@ export default function RelatedWordCard({ item }) {
   return (
     <Link to={`/vocabulary/${item.id}`} className="vocab-card">
       <div className="vocab-word-main" style={{ fontSize: '1.4rem' }}>{isLearningZh ? <ScriptText text={item.word} /> : item.word}</div>
-      <div className="vocab-pinyin">{f.phonetic}</div>
+      {f.phonetic && <div className="vocab-pinyin">{f.phonetic}</div>}
       <div className="vocab-meaning">{f.meaning}</div>
     </Link>
   );

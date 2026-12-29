@@ -11,7 +11,7 @@ import { buildInsight } from '../../services/insight';
 /** "✨ Giải mã từ vựng sống động" popup, opened from any vocabulary card via useUI().openInsight(id). */
 export default function WordInsightModal() {
   const { insightId, closeInsight } = useUI();
-  const { isLearningZh, speechLang } = useLanguage();
+  const { isLearningZh, speechLang, pick } = useLanguage();
   const { items } = useVocabulary();
 
   const item = useMemo(
@@ -27,7 +27,7 @@ export default function WordInsightModal() {
       maxWidth={680}
       closeGlyph="✕"
       closeOnBackdrop
-      header={<Badge variant="rose">✨ Giải Mã Từ Vựng Sống Động (Đời Thực × 简/繁)</Badge>}
+      header={<Badge variant="rose">{pick('✨ Giải Mã Từ Vựng Sống Động', '✨ 词汇解析与场景对话')}</Badge>}
       headerStyle={{ marginBottom: 14 }}
     >
       {insight && (
@@ -42,12 +42,12 @@ export default function WordInsightModal() {
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
                 <Badge variant="rose">{item.level}</Badge>
                 <Badge variant="jade">{insight.topic}</Badge>
-                <Badge variant="indigo">🇨🇳 简: {insight.scriptPair.simp}</Badge>
-                <Badge variant="gold">🇹🇼 繁: {insight.scriptPair.trad}</Badge>
+                {isLearningZh && <Badge variant="indigo">🇨🇳 简: {insight.scriptPair.simp}</Badge>}
+                {isLearningZh && <Badge variant="gold">🇹🇼 繁: {insight.scriptPair.trad}</Badge>}
               </div>
               <div style={{ fontSize: '2.2rem', fontWeight: 900, color: 'var(--text-primary)' }}>{insight.word}</div>
               <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--brand-primary)' }}>
-                {insight.phonetic} — <span style={{ color: 'var(--brand-secondary)' }}>{insight.meaning}</span>
+                {insight.phonetic ? `${insight.phonetic} — ` : ''}<span style={{ color: 'var(--brand-secondary)' }}>{insight.meaning}</span>
               </div>
             </div>
             <SpeakButton text={insight.word} lang={speechLang} className="btn btn-primary">
