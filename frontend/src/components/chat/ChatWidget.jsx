@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../../hooks/useLanguage';
 import { LogoMark } from '../mascot/Logo';
 import { getUserCefrLevel } from '../../services/storage';
-import { MAX_MESSAGE_CHARS, checkAiHealth, sendChatMessage } from '../../services/chatApi';
+import { MAX_MESSAGE_CHARS, checkAiHealth, resetChatSession, sendChatMessage } from '../../services/chatApi';
 import { playChatOpen, playChatReply, playChatSend } from '../../services/sfx';
 
 /** Floating AI chat button + popup panel. Connects to live Gemini 2.5 Flash w/ smart offline fallback. */
@@ -57,7 +57,8 @@ export default function ChatWidget() {
         level: getUserCefrLevel(),
         direction: isLearningZh ? 'vi_to_zh' : 'zh_to_vi'
       });
-      setAiStatus(res.source === 'ai' ? 'ai' : 'local');
+      if (res.source === 'ai') setAiStatus('ai');
+      else if (res.source === 'local') setAiStatus('local');
       setMessages((prev) => [...prev, { role: 'assistant', content: res.reply, source: res.source }]);
       playChatReply();
     } catch (e) {
@@ -85,7 +86,7 @@ export default function ChatWidget() {
     aiStatus === 'ai'
       ? 'Gemini AI'
       : aiStatus === 'local'
-        ? pick('Chế độ nhanh', '离线快速')
+        ? pick('Trợ lý nhanh', '快速模式')
         : pick('Đang nối…', '连接中…');
 
   return (
@@ -108,7 +109,10 @@ export default function ChatWidget() {
                 <button
                   type="button"
                   className="chat-reset"
-                  onClick={() => setMessages([])}
+                  onClick={() => {
+                    resetChatSession();
+                    setMessages([]);
+                  }}
                   title={pick('Cuộc trò chuyện mới', '新对话')}
                   aria-label={pick('Làm mới cuộc trò chuyện', '清空对话')}
                 >
