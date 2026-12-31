@@ -7,6 +7,7 @@ import { RADICAL_GROUPS, RADICALS } from '../data/radicals';
 import { useLanguage } from '../hooks/useLanguage';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { speak } from '../services/audio';
+import { recordMissionProgress } from '../services/missions';
 import { shuffle, stripTones } from '../utils/helpers';
 
 const LEARNED_KEY = 'vietninie_learned_radicals';
@@ -99,6 +100,7 @@ export default function Radicals() {
   const handleQuizPick = (optIdx) => {
     if (chosen !== null) return;
     setChosen(optIdx);
+    recordMissionProgress('explore', 3);
     if (optIdx === currentQ.correctIdx) setQScore((s) => s + 1);
   };
 

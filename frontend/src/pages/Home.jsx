@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import SpotlightCard from '../components/home/SpotlightCard';
+import DailyMissionsWidget from '../components/home/DailyMissionsWidget';
+import { SceneIllustration } from '../components/common/SceneIllustration';
 import Faq from '../components/home/Faq';
 import { LogoMark } from '../components/mascot/Logo';
 
@@ -14,7 +16,6 @@ import { useAuth } from '../hooks/useAuth';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { getTopics } from '../services/dataService';
 import { getUserCefrLevel } from '../services/storage';
-import { getSavedMistakes, subscribeMistakes } from '../services/aiFeatures';
 import { topicStats, cleanTopicName } from '../utils/topics';
 
 function BubbleIcon({ d, fill }) {
@@ -24,35 +25,27 @@ function BubbleIcon({ d, fill }) {
 }
 
 const SAYINGS = [
-  ['今天学十分钟吧！', 'Hôm nay mình học 10 phút nhé!'],
-  ['你好，我是 Ni Ni！', 'Chào bạn, mình là Ni Ni!'],
-  ['每天一点点，进步大大！', 'Mỗi ngày một chút, tiến bộ thật nhiều!'],
-  ['加油！你可以的！', 'Cố lên! Bạn làm được mà!']
+  ['今天学五个词就够了，别卷啦！', 'Hôm nay học 5 từ thôi, đừng áp lực nha!'],
+  ['妈妈说我是最乖的辣椒：Nin 姐姐超级可爱！', 'Mẹ Nin cute bảo mình là quả ớt ngoan nhất đó!'],
+  ['声调读错没关系，别把“买”喊成“卖”就行。', 'Đọc lệch thanh không sao, đừng mua thành bán là được.'],
+  ['学累了去小园浇浇水，植物比你还会摸鱼。', 'Mỏi mắt ghé vườn tưới cây đi, cây chờ khát rồi kìa.'],
+  ['背单词就像吃粉，热乎着记才香！', 'Học từ vựng giống ăn phở vậy, nóng hổi mới dễ vào!'],
+  ['听不清可以点 0.75x，慢点来不丢人。', 'Nghe chưa rõ cứ bấm 0.75x chậm lại, có gì ngại đâu.'],
+  ['Ni Ni 是 Nin 姐姐生的，聪明又漂亮不是吹的。', 'Chị đẹp Nin cute tạo ra mình, bảo sao mình ngoan ghê!'],
+  ['刚学的词不用，明天它就会悄悄搬家。', 'Từ mới học mà không ôn, mai nó dọn nhà đi mất đó.'],
+  ['打卡断了没关系，重新点亮也是一条好汉！', 'Đứt streak chút xíu không sao, học lại vẫn là siêu nhân!'],
+  ['“好辣”不是骂你，是在夸你越学越辣。', 'Cay quá không phải chê đâu, là khen bạn càng học càng giỏi!'],
+  ['今天不想学？那点我一下听个响也行。', 'Lười học hả? Vậy bấm vào mình nghe kêu bíp cho vui.'],
+  ['喝口水、伸个懒腰，再刷一轮闪卡！', 'Uống ngụm nước, vươn vai cái rồi lật thêm vài thẻ nhé!'],
+  ['越南语六个声调，中文四个声调，加起来刚好凑十全十美！', 'Tiếng Việt 6 dấu + tiếng Trung 4 thanh = 10 điểm hoàn hảo!'],
+  ['你好，我是 Ni Ni！点我换一句冷笑话。', 'Chào bạn, mình là Ni Ni! Bấm vào mình đổi câu mới nha.']
 ];
 
-/** The 3D mascot loads after the page is interactive; until then (or on data-saver) a flat Ni Ni face is shown. */
-function MascotStage() {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    if (navigator.connection?.saveData) return undefined;
-    const run = () => setReady(true);
-    const id = 'requestIdleCallback' in window ? window.requestIdleCallback(run, { timeout: 1500 }) : setTimeout(run, 400);
-    return () => ('cancelIdleCallback' in window ? window.cancelIdleCallback(id) : clearTimeout(id));
-  }, []);
-  const flat = <div className="home-mascot home-mascot-flat"><LogoMark size={190} /></div>;
-  return ready ? <Suspense fallback={flat}><MascotStage /></Suspense> : flat;
-}
-
-function NiNiSays() {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setI((n) => (n + 1) % SAYINGS.length), 6000);
-    return () => clearInterval(id);
-  }, []);
+function NiNiSays({ index }) {
   return (
-    <div className="nini-says" role="status" aria-live="polite" key={i}>
-      <span lang="zh">{SAYINGS[i][0]}</span>
-      <span>{SAYINGS[i][1]}</span>
+    <div className="nini-says" role="status" aria-live="polite" key={index}>
+      <span lang="zh">{SAYINGS[index][0]}</span>
+      <span>{SAYINGS[index][1]}</span>
     </div>
   );
 }
@@ -87,21 +80,34 @@ function QuickSearch() {
 }
 
 const ZONES = [
-  { to: '/vocabulary', zh: '词', titleVi: 'Từ vựng', titleZh: '词汇', subVi: 'Học theo chủ đề', subZh: '按主题记忆词汇' },
-  { to: '/grammar', zh: '语', titleVi: 'Ngữ pháp', titleZh: '语法', subVi: 'Theo cấp độ', subZh: '实用句型与例句' },
-  { to: '/practice', zh: '练', titleVi: 'Luyện tập', titleZh: '练习', subVi: 'Quiz · Nghe · Hội thoại', subZh: '测验 · 听力 · 对话' },
-  { to: '/progress', zh: '学', titleVi: 'Học tập', titleZh: '我的学习', subVi: 'Tiến độ & từ đã lưu', subZh: '进度追踪与错题巩固' }
+  { to: '/vocabulary', variant: 'vocab', titleVi: 'Từ vựng', titleZh: '词汇', subVi: 'Theo chủ đề', subZh: '主题词库' },
+  { to: '/grammar', variant: 'grammar', titleVi: 'Ngữ pháp', titleZh: '语法', subVi: 'Theo cấp độ', subZh: '分级句型' },
+  { to: '/practice', variant: 'practice', titleVi: 'Luyện tập', titleZh: '练习', subVi: 'Quiz · Nghe · Game', subZh: '测验 · 听力 · 战机' },
+  { to: '/progress', variant: 'journal', titleVi: 'Nhật ký', titleZh: '学习日志', subVi: 'Tiến độ & lỗi sai', subZh: '进度与错题' }
 ];
 
 export default function Home() {
   const { items } = useVocabulary();
-  const { learned, review, mistakeCounts } = useProgress();
+  const { learned } = useProgress();
   const { isLearningZh, pick } = useLanguage();
   const { openLessons, openPlacement } = useUI();
   const { isLoggedIn, user } = useAuth();
-  const [savedMistakes, setSavedMistakes] = useState(() => getSavedMistakes());
-  useEffect(() => subscribeMistakes(() => setSavedMistakes(getSavedMistakes())), []);
+  const [sayingIdx, setSayingIdx] = useState(0);
   useDocumentTitle('Vietninie 越学越辣');
+
+  useEffect(() => {
+    const id = setInterval(() => setSayingIdx((n) => (n + 1) % SAYINGS.length), 6500);
+    return () => clearInterval(id);
+  }, [sayingIdx]);
+
+  const pokeNiNi = () => {
+    setSayingIdx((prev) => {
+      if (SAYINGS.length <= 1) return 0;
+      let next = prev;
+      while (next === prev) next = Math.floor(Math.random() * SAYINGS.length);
+      return next;
+    });
+  };
 
   const userCefr = getUserCefrLevel();
   const stats = topicStats(getTopics(), items, learned);
@@ -111,34 +117,6 @@ export default function Home() {
     stats.find((s) => s.done < s.total) ||
     stats[0];
   const name = isLoggedIn ? user.display_name || user.username : '';
-  const weakCount = Object.values(mistakeCounts || {}).filter((n) => n > 0).length;
-
-  const tasks = [
-    {
-      to: '/vocabulary?status=review&mode=flashcard',
-      title: review.size
-        ? pick(`Ôn ${review.size} từ cần ôn`, `复习 ${review.size} 个待巩固词汇`)
-        : pick('Ôn lại từ đã học', '复习已学词汇'),
-      meta: weakCount > 0
-        ? pick(`Có ${weakCount} từ hay nhầm`, `含 ${weakCount} 个高频错词`)
-        : pick('Lặp lại ngắt quãng', '间隔重复'),
-      done: review.size === 0 && learned.size > 0
-    },
-    {
-      to: savedMistakes.length > 0 ? '/progress' : '/practice?tab=grammar-check',
-      title: savedMistakes.length > 0
-        ? pick(`Ôn ${savedMistakes.length} lỗi ngữ pháp`, `巩固 ${savedMistakes.length} 道语法错题`)
-        : pick('Sửa câu & ngữ pháp AI', 'AI 句子纠错与造句'),
-      meta: savedMistakes.length > 0
-        ? pick('Từ sổ tay lỗi sai', '来自我的错题本')
-        : pick('3 phút luyện tập', '3 分钟练习')
-    },
-    {
-      to: '/practice?tab=pronunciation',
-      title: pick('Luyện hội thoại & phát âm', 'AI 情景对话与跟读'),
-      meta: pick('5 phút phản xạ', '5 分钟开口练习')
-    }
-  ];
 
   return (
     <div className="home-wrap container">
@@ -148,18 +126,9 @@ export default function Home() {
             <p className="home-hello" style={{ margin: 0 }}>{pick(`Chào ${name || 'bạn'}!`, `你好，${name || '朋友'}！`)}</p>
             <button
               type="button"
+              className="home-level-chip"
               onClick={openPlacement}
               title={pick('Bấm để làm bài kiểm tra trình độ', '点击进行水平定级测试')}
-              style={{
-                border: '1px solid var(--border-strong)',
-                background: 'var(--brand-primary-soft)',
-                color: 'var(--brand-primary)',
-                borderRadius: 999,
-                padding: '2px 10px',
-                fontSize: '0.78rem',
-                fontWeight: 800,
-                cursor: 'pointer'
-              }}
             >
               {pick(`Trình độ: ${userCefr}`, `当前水平：${userCefr}`)}
             </button>
@@ -191,31 +160,33 @@ export default function Home() {
 
         <div className="home-stage" aria-label="Ni Ni">
           <div className="home-stage-glow" aria-hidden="true" />
-          <Mascot3D className="home-mascot" zoom={7.6} />
+          <Mascot3D className="home-mascot" zoom={7.6} onPoke={pokeNiNi} />
           <span className="stage-chip stage-chip-a"><BubbleIcon d="M12 2c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9Z" fill="#F97316" />{pick('Giữ streak mỗi ngày', '保持每日打卡')}</span>
           <span className="stage-chip stage-chip-b"><BubbleIcon d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z" fill="#FFC83D" />{pick('Nhận XP khi học', '学习赚取 XP')}</span>
           <span className="stage-chip stage-chip-c"><BubbleIcon d="M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12Zm-3 2-1.5 5 4.5-2.5 4.5 2.5L15 17" fill="#D7261E" />{pick('Mở huy hiệu mới', '解锁新徽章')}</span>
-          <NiNiSays />
-          <p className="stage-hint">{pick('Bấm vào Ni Ni để chào bạn', '点击 Ni Ni 打个招呼')}</p>
+          <NiNiSays index={sayingIdx} />
+          <p className="stage-hint">{pick('Chạm vào Ni Ni thử xem', '点点 Ni Ni 试试')}</p>
         </div>
       </section>
 
-      <section className="home-section">
-        <h2>{pick('Nhiệm vụ hôm nay', '今日任务')}</h2>
-        <div className="task-grid">
-          {tasks.map((t) => (
-            <Link key={t.title} to={t.to} className="card task-card">
-              <span className={`task-dot ${t.done ? 'done' : ''}`} aria-hidden="true">
-                {t.done && <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5L20 7" /></svg>}
-              </span>
-              <span><strong>{t.title}</strong><small>{t.meta}</small></span>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <DailyMissionsWidget />
 
       <div className="home-discover-grid">
-        <QuickSearch />
+        <div className="home-discover-left">
+          <QuickSearch />
+          <Link to="/radicals" className="card radicals-feature-banner">
+            <SceneIllustration variant="radicals" height={64} className="radicals-banner-art" />
+            <div style={{ flex: '1 1 180px' }}>
+              <strong style={{ display: 'block', fontSize: '1.02rem' }}>
+                {pick('50 Bộ thủ chữ Hán', '50 个汉字部首')}
+              </strong>
+              <small style={{ color: 'var(--text-muted)' }}>
+                {pick('Chiết tự, hình minh họa & Quiz', '象形图解与小测验')}
+              </small>
+            </div>
+            <span className="btn btn-sm btn-outline">→</span>
+          </Link>
+        </div>
 
         <section className="home-section">
           <h2>{pick('Từ của ngày', '每日一词')}</h2>
@@ -224,43 +195,18 @@ export default function Home() {
       </div>
 
       <section className="home-section home-zones">
-        <h2>{pick('Khám phá', '探索更多')}</h2>
+        <h2>{pick('Lối tắt', '快速入口')}</h2>
         <div className="zone-grid">
           {ZONES.map((z) => (
-            <Link key={z.to} to={z.to} className="card zone-card">
-              <span className="zone-char" lang="zh" aria-hidden="true">{z.zh}</span>
-              <strong>{pick(z.titleVi, z.titleZh)}</strong>
-              <small>{pick(z.subVi, z.subZh)}</small>
+            <Link key={z.to} to={z.to} className="card zone-card zone-card-visual">
+              <SceneIllustration variant={z.variant} height={82} />
+              <div className="zone-card-body">
+                <strong>{pick(z.titleVi, z.titleZh)}</strong>
+                <small>{pick(z.subVi, z.subZh)}</small>
+              </div>
             </Link>
           ))}
         </div>
-        <Link
-          to="/radicals"
-          className="card"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 14,
-            padding: '16px 22px',
-            textDecoration: 'none',
-            color: 'var(--text-primary)',
-            flexWrap: 'wrap'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <span className="zone-char" lang="zh" aria-hidden="true" style={{ fontSize: '2rem' }}>部</span>
-            <div>
-              <strong style={{ display: 'block', fontSize: '1.08rem' }}>
-                {pick('50 Bộ thủ chữ Hán minh họa', '50 个汉字偏旁部首图解')}
-              </strong>
-              <small style={{ color: 'var(--text-muted)' }}>
-                {pick('Học qua hình ảnh tượng hình, chiết tự HSK, Flashcard & Quiz', '象形插图、拆字记忆、闪卡与小测验')}
-              </small>
-            </div>
-          </div>
-          <span className="btn btn-sm btn-outline">{pick('Khám phá →', '去学习 →')}</span>
-        </Link>
       </section>
       <Faq />
     </div>

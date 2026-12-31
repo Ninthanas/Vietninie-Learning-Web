@@ -19,8 +19,10 @@ import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
 import { UIProvider } from './context/UIContext';
 import { initAudio } from './services/audio';
+import { initClickSfx } from './services/sfx';
 
 initAudio();
+initClickSfx();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

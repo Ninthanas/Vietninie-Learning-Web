@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { createMascot } from './engine';
+import { playMascotPoke } from '../../services/sfx';
 
 /**
  * Interactive 3D mascot (Ni Ni). Pure WebGL, no extra dependencies.
  * - follows the cursor, idle bounce, blinks
- * - click => waves for a moment
+ * - click => waves for a moment, plays soft chirp, triggers optional onPoke callback
  * - pauses when scrolled out of view or when reduced motion is requested
  */
-export default function Mascot3D({ pose = 0, mouth = 'open', zoom = 5.6, className = '', label = 'Ni Ni, linh vật của Vietninie' }) {
+export default function Mascot3D({ pose = 0, mouth = 'open', zoom = 5.6, className = '', label = 'Ni Ni, linh vật của Vietninie', onPoke }) {
   const canvasRef = useRef(null);
   const apiRef = useRef(null);
 
@@ -39,10 +40,15 @@ export default function Mascot3D({ pose = 0, mouth = 'open', zoom = 5.6, classNa
   return (
     <canvas
       ref={canvasRef}
+      data-sfx="custom"
       className={`mascot3d ${className}`}
       role="img"
       aria-label={label}
-      onClick={() => apiRef.current?.wave()}
+      onClick={() => {
+        apiRef.current?.wave();
+        playMascotPoke();
+        onPoke?.();
+      }}
     />
   );
 }

@@ -4,7 +4,7 @@
 
 /* ----- shared page head ----- */
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
-.page-title { font-size: clamp(2rem, 4vw, 2.8rem); line-height: 1.05; }
+.page-title { font-size: clamp(2rem, 4vw, 2.8rem); line-height: 1.18; text-wrap: balance; }
 .page-sub { color: var(--text-secondary); margin-top: 4px; font-size: 1.05rem; }
 .back-link { background: none; border: 0; color: var(--brand-primary); font-weight: 800; font-family: var(--font-display); font-size: 1rem; cursor: pointer; padding: 8px 0; min-height: 44px; }
 .back-link:hover { text-decoration: underline; }
@@ -26,14 +26,26 @@
 .mobile-menu-trigger, .desktop-only-auth { display: none !important; }
 
 /* ----- home ----- */
-.home-wrap { padding-top: 32px; padding-bottom: 64px; display: flex; flex-direction: column; gap: 36px; }
+.home-wrap { padding-top: 32px; padding-bottom: 72px; display: flex; flex-direction: column; gap: 44px; }
 .home-top { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; }
 .home-top-main { flex: 1 1 440px; display: flex; flex-direction: column; gap: 14px; }
-.home-hello { font-weight: 800; color: var(--text-muted); font-size: 1.1rem; }
-.home-title { font-size: clamp(2.3rem, 5vw, 3.4rem); line-height: 1.05; }
+.home-hello { font-weight: 800; color: var(--text-muted); font-size: 1.05rem; }
+.home-level-chip {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+.home-level-chip:hover { border-color: var(--brand-primary); color: var(--brand-primary); }
+.home-title { font-size: clamp(2.25rem, 5vw, 3.35rem); line-height: 1.18; text-wrap: balance; }
 .continue-card { padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; }
-.continue-meta { display: flex; justify-content: space-between; gap: 8px; font-weight: 800; font-size: .9rem; color: var(--text-muted); letter-spacing: .03em; }
-.continue-name { font-size: 1.9rem; line-height: 1.1; }
+.continue-meta { display: flex; justify-content: space-between; gap: 8px; font-weight: 800; font-size: .88rem; color: var(--text-muted); letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+.continue-name { font-size: 1.85rem; line-height: 1.22; text-wrap: balance; }
 .continue-words { display: flex; gap: 8px; flex-wrap: wrap; }
 .continue-words span { font-family: 'Noto Sans SC', sans-serif; font-weight: 700; font-size: 1.15rem; padding: 4px 12px; border-radius: 999px; background: var(--brand-primary-soft); color: var(--text-primary); }
 .continue-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
@@ -43,7 +55,8 @@
 .mascot3d.home-mascot { position: relative; width: 300px; height: 320px; }
 .home-section { display: flex; flex-direction: column; gap: 14px; }
 .home-section h2 { font-size: 1.55rem; }
-.home-discover-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 24px; align-items: start; }
+.home-discover-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 24px; align-items: start; }
+.home-discover-left { display: flex; flex-direction: column; gap: 20px; }
 @media (max-width: 900px) { .home-discover-grid { grid-template-columns: 1fr; } }
 .task-grid, .zone-grid { display: grid; gap: 20px; }
 .task-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -52,7 +65,7 @@
 .task-card strong { display: block; font-size: 1.05rem; }
 .task-card small { color: var(--text-muted); font-size: .9rem; }
 .task-dot { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--border-strong); background: var(--bg-secondary); display: grid; place-items: center; color: #fff; }
-.task-dot.done { background: #1F8F5F; }
+.task-dot.done { background: var(--brand-secondary); }
 .zone-card, .practice-card { display: flex; flex-direction: column; gap: 6px; padding: 20px; text-decoration: none; color: var(--text-primary); }
 .zone-card strong { font-family: var(--font-display); font-size: 1.25rem; }
 .zone-card small, .practice-card small { color: var(--text-muted); font-size: .92rem; }
@@ -253,4 +266,1164 @@
 @media (max-width: 780px) {
   .ambient-bgm-bar { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); left: 12px; }
   .ambient-bgm-label { display: none; }
+}
+
+/* ============================================================================
+   UPGRADE: Vocab highlight, bilingual speak pills, scene covers,
+   Daily Missions + Chests + Ni Ni Garden, Listening Studio & Learning Journal
+   ============================================================================ */
+
+/* ----- Vocabulary target highlight inside example sentences (subtle bold + underline) ----- */
+.vocab-hl {
+  background: transparent;
+  color: inherit;
+  font-weight: 800;
+  padding: 0;
+  border-radius: 0;
+  border-bottom: none;
+  text-decoration: underline;
+  text-decoration-color: var(--brand-primary);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.vocab-hl-trad {
+  font-weight: 600;
+  color: var(--brand-indigo);
+  font-size: 0.86em;
+}
+[data-theme="dark"] .vocab-hl {
+  background: transparent;
+  color: inherit;
+  text-decoration-color: var(--brand-primary);
+}
+
+/* ----- Bilingual speak pills in conversations ----- */
+.bilingual-speak-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.speak-pill-btn {
+  min-height: 30px !important;
+  padding: 2px 9px !important;
+  font-size: 0.78rem !important;
+  box-shadow: none !important;
+}
+.speak-pill-user {
+  min-height: 28px !important;
+  padding: 2px 9px !important;
+  font-size: 0.76rem !important;
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: #fff !important;
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  box-shadow: none !important;
+}
+.speak-pill-user:hover { background: rgba(255, 255, 255, 0.28) !important; }
+.chat-bubble-row.is-speaking .chat-bubble {
+  border-color: var(--brand-primary) !important;
+  box-shadow: 0 0 0 3px var(--brand-primary-soft);
+}
+
+/* ----- Placement audio box ----- */
+.placement-audio-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 14px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: var(--brand-indigo-soft);
+  border: 1.5px solid rgba(79, 70, 229, 0.25);
+}
+
+/* ----- Scene illustrations (ielmate-inspired original covers) ----- */
+.scene-cover {
+  width: 100%;
+  border-radius: 16px;
+  background: var(--cover-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid rgba(42, 21, 20, 0.06);
+}
+[data-theme="dark"] .scene-cover {
+  background: var(--cover-bg-dark);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+.scene-cover-svg {
+  width: auto;
+  height: 88%;
+  transition: transform 0.2s ease;
+}
+.card:hover .scene-cover-svg { transform: scale(1.05); }
+
+.pastel-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+.chip-rose { background: var(--brand-primary-soft); color: var(--brand-primary); }
+.chip-indigo { background: var(--brand-indigo-soft); color: var(--brand-indigo); }
+.chip-jade { background: var(--brand-secondary-soft); color: var(--brand-secondary); }
+.chip-amber { background: var(--brand-gold-soft); color: var(--brand-gold); }
+.chip-muted { background: var(--bg-tertiary); color: var(--text-secondary); }
+
+.practice-grid-illustrated {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+}
+.practice-card-visual {
+  padding: 14px;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  background: var(--bg-secondary);
+}
+.practice-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  padding: 0 4px 4px;
+}
+.practice-card-visual h3 { font-size: 1.28rem; line-height: 1.2; margin: 0; }
+.practice-card-visual p { font-size: 0.9rem; line-height: 1.5; margin: 0; }
+.practice-meta-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.cta-arrow { display: inline-block; transition: transform 0.16s ease; }
+.practice-card-visual:hover .cta-arrow { transform: translateX(4px); }
+
+.zone-card-visual { padding: 12px; gap: 10px; }
+.zone-card-body { padding: 0 4px 4px; display: flex; flex-direction: column; gap: 2px; }
+.radicals-feature-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  text-decoration: none;
+  color: var(--text-primary);
+  flex-wrap: wrap;
+}
+.radicals-banner-art { width: 120px; flex: 0 0 120px; }
+
+/* ----- Listening studio ----- */
+.listening-studio-banner {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 22px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.listening-banner-art { width: 136px; flex: 0 0 136px; }
+.listening-banner-copy { flex: 1 1 260px; }
+.listening-mode-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.listening-transcript-card {
+  margin: 22px auto 0;
+  max-width: 640px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: var(--bg-primary);
+  border: 1.5px solid var(--border-strong);
+  text-align: left;
+}
+.listening-transcript-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--brand-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+.listening-transcript-text { font-size: 1.12rem; font-weight: 700; line-height: 1.6; }
+.listening-transcript-sub { color: var(--text-secondary); font-size: 0.92rem; margin-top: 6px; }
+
+/* ----- Daily Missions + Chests + Ni Ni Garden ----- */
+.missions-head-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.missions-sub { color: var(--text-secondary); font-size: 0.94rem; margin-top: 2px; }
+.missions-wallet { display: inline-flex; align-items: center; gap: 8px; }
+.wallet-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.95rem;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-secondary);
+}
+.wallet-coins { background: #FFF5D1; color: #78350F; }
+.wallet-water { background: #E0F2FE; color: #075985; }
+[data-theme="dark"] .wallet-coins { background: rgba(251, 191, 36, 0.2); color: #FDE68A; }
+[data-theme="dark"] .wallet-water { background: rgba(56, 189, 248, 0.2); color: #BAE6FD; }
+.game-chip-coins { background: var(--bg-secondary); color: var(--text-primary); }
+[data-theme="dark"] .game-chip-coins { background: var(--bg-tertiary); color: var(--text-primary); }
+
+.missions-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(240px, 0.85fr);
+  gap: 20px;
+  align-items: stretch;
+}
+.mission-card { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.chest-track-box {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--bg-primary);
+  border: 1.5px solid var(--border-color);
+}
+.chest-track-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.88rem;
+  margin-bottom: 10px;
+}
+.chest-track-top span { color: var(--text-muted); font-weight: 700; }
+.chest-track {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.chest-bar {
+  flex: 1;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+}
+.chest-bar > div {
+  height: 100%;
+  background: linear-gradient(90deg, var(--game-gold), #F59E0B);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+.chest-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: 1.5px solid var(--border-color);
+  background: var(--bg-secondary);
+  border-radius: 14px;
+  padding: 6px 10px;
+  cursor: pointer;
+  color: var(--text-primary);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.chest-btn small { font-size: 0.72rem; font-weight: 800; color: var(--text-muted); }
+.chest-btn.chest-locked { opacity: 0.72; cursor: default; }
+.chest-btn.chest-ready {
+  border-color: var(--game-gold-deep);
+  background: var(--brand-gold-soft);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+}
+.chest-btn.chest-ready small { color: var(--brand-gold); }
+.chest-btn.chest-opened { opacity: 0.9; border-color: var(--brand-secondary); cursor: default; }
+.chest-btn.chest-opened small { color: var(--brand-secondary); }
+
+.mission-list { display: grid; gap: 12px; }
+.mission-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--border-color);
+  background: var(--bg-secondary);
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+.mission-row.is-ready {
+  border-color: var(--game-gold-deep);
+  background: var(--brand-gold-soft);
+}
+.mission-row.is-claimed { opacity: 0.78; background: var(--bg-primary); }
+.mission-icon {
+  flex: 0 0 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--bg-tertiary);
+  display: grid;
+  place-items: center;
+  font-size: 1.3rem;
+}
+.mission-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.mission-title-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.mission-title-line strong { font-size: 0.98rem; }
+.mission-counter { font-size: 0.82rem; font-weight: 800; color: var(--brand-primary); }
+.mission-body small { color: var(--text-muted); font-size: 0.8rem; }
+.mission-progress { height: 7px; }
+.mission-reward-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.mission-reward-pills span {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+.mission-action { flex: 0 0 auto; }
+.mission-done-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  background: var(--brand-secondary-soft);
+  color: var(--brand-secondary);
+}
+
+.garden-card {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  background: linear-gradient(180deg, #F0FDF4 0%, #FFFFFF 100%);
+  border-color: #BBF7D0;
+}
+[data-theme="dark"] .garden-card {
+  background: linear-gradient(180deg, #102B1F 0%, #231414 100%);
+  border-color: #21593F;
+}
+.garden-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.garden-harvest-badge {
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
+}
+.garden-stage { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0 4px; }
+.garden-svg { width: 132px; height: 112px; }
+.garden-stage-img {
+  width: 128px;
+  height: 128px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 8px 14px rgba(42, 21, 20, 0.12));
+  transition: transform 0.22s ease, filter 0.22s ease;
+}
+.garden-stage-img.is-ready {
+  filter: drop-shadow(0 10px 18px rgba(245, 158, 11, 0.32));
+}
+[data-theme="dark"] .garden-stage-img {
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.45));
+}
+[data-theme="dark"] .garden-stage-img.is-ready {
+  filter: drop-shadow(0 8px 20px rgba(251, 191, 36, 0.36));
+}
+.garden-stage-name { font-weight: 800; color: var(--brand-secondary); font-size: 0.96rem; }
+.garden-bar > div { background: var(--brand-secondary); }
+.garden-meta { display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.garden-btn { width: 100%; justify-content: center; }
+.garden-water-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.garden-water-can {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+.garden-water-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.24);
+  color: inherit;
+}
+.garden-water-btn:disabled .garden-water-count {
+  background: rgba(0, 0, 0, 0.08);
+}
+[data-theme="dark"] .garden-water-btn:disabled {
+  color: rgba(255, 255, 255, 0.78);
+}
+[data-theme="dark"] .garden-water-btn:disabled .garden-water-count {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* ----- Progress & Learning Journal ----- */
+.journal-hero {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 22px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+.journal-hero-art { width: 132px; flex: 0 0 132px; }
+.journal-two-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 24px;
+  margin: 26px 0;
+}
+.journal-mood-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+.journal-mood-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-color);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.journal-mood-btn.active {
+  border-color: var(--brand-primary);
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
+}
+.journal-timeline { display: grid; gap: 10px; max-height: 280px; overflow-y: auto; }
+.journal-event {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+}
+.journal-event-icon { font-size: 1.2rem; flex: 0 0 28px; text-align: center; }
+.journal-event-body { display: flex; flex-direction: column; gap: 1px; font-size: 0.88rem; }
+.journal-event-body small { color: var(--text-muted); font-size: 0.78rem; }
+
+.level-mastery-grid { display: grid; gap: 14px; }
+.level-mastery-row { display: grid; gap: 6px; }
+.level-mastery-meta { display: flex; justify-content: space-between; font-size: 0.88rem; }
+.level-mastery-meta small { color: var(--text-muted); font-weight: 600; }
+
+.heatmap-legend { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); }
+.heatmap-cell { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.heatmap-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  min-height: 52px;
+}
+.heatmap-date { font-size: 0.68rem; color: var(--text-muted); font-weight: 600; }
+.heatmap-count { font-size: 0.92rem; font-weight: 800; }
+.heat-0 { background: var(--bg-primary); }
+.heat-1 { background: #FFE4E1; border-color: #FECACA; }
+.heat-2 { background: #FCA5A5; border-color: #F87171; }
+.heat-3 { background: #EF4444; color: #fff; border-color: #DC2626; }
+.heat-4 { background: #B91C1C; color: #fff; border-color: #991B1B; }
+.heat-3 .heatmap-date, .heat-4 .heatmap-date { color: rgba(255, 255, 255, 0.85); }
+[data-theme="dark"] .heat-1 { background: rgba(248, 113, 113, 0.22); }
+[data-theme="dark"] .heat-2 { background: rgba(239, 68, 68, 0.42); }
+[data-theme="dark"] .heat-3 { background: rgba(220, 38, 38, 0.72); }
+[data-theme="dark"] .heat-4 { background: #B91C1C; }
+
+@media (max-width: 900px) {
+  .missions-shell { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .mission-row { flex-wrap: wrap; }
+  .mission-action { width: 100%; display: flex; justify-content: flex-end; }
+  .heatmap-grid { gap: 5px; }
+  .heatmap-tile { min-height: 44px; padding: 5px 2px; }
+  .listening-banner-art, .journal-hero-art, .radicals-banner-art { width: 96px; flex: 0 0 96px; }
+}
+
+/* ----- Compact non-intrusive mission chip on #/vocabulary ----- */
+.vocab-mission-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 2px 0 var(--border-color);
+  transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+.vocab-mission-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--brand-secondary);
+  background: var(--brand-secondary-soft);
+}
+.vocab-mission-chip.is-ready {
+  background: var(--game-gold);
+  border-color: var(--game-gold-deep);
+  color: var(--game-ink);
+  box-shadow: 0 2px 0 var(--game-gold-deep);
+}
+
+/* ----- Companion Spirits strip inside Vườn Ni Ni ----- */
+.companion-strip-box {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(22, 163, 74, 0.35);
+  display: grid;
+  gap: 8px;
+}
+.companion-strip-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+.companion-more-link {
+  color: var(--brand-secondary);
+  text-decoration: none;
+  font-weight: 800;
+}
+.companion-more-link:hover { text-decoration: underline; }
+.companion-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.companion-pill {
+  padding: 4px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  background: rgba(255, 255, 255, 0.72);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+[data-theme="dark"] .companion-pill { background: rgba(255, 255, 255, 0.06); }
+.companion-pill:hover { transform: translateY(-2px); border-color: var(--brand-secondary); }
+.companion-pill.is-active { border-color: var(--brand-primary); background: var(--brand-primary-soft); }
+.companion-pill.is-locked .companion-svg { opacity: 0.65; }
+.companion-tip-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  display: grid;
+  gap: 3px;
+}
+.companion-tip-box p { margin: 0; font-weight: 700; color: var(--brand-secondary); }
+.companion-tip-box small { color: var(--text-secondary); }
+
+/* ----- Companion Spirits collection grid on #/progress ----- */
+.companion-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 14px;
+}
+.companion-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--border-color);
+  background: var(--bg-primary);
+}
+.companion-card.is-unlocked {
+  border-color: var(--brand-secondary);
+  background: var(--bg-secondary);
+}
+.companion-card.is-locked { opacity: 0.82; }
+.companion-card-body { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.companion-card-body strong { font-size: 0.96rem; }
+.companion-quote { font-size: 0.86rem; font-weight: 700; color: var(--brand-secondary); }
+.companion-card-body small { font-size: 0.8rem; color: var(--text-secondary); line-height: 1.45; }
+
+/* ----- Sky Shooter Arcade (#/arcade) ----- */
+.sky-shooter-shell { display: grid; gap: 14px; max-width: 920px; }
+.shooter-hud-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+}
+.shooter-stats {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 0.96rem;
+}
+.shooter-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.shooter-prompt-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: var(--brand-primary-soft);
+  border: 1.5px solid var(--border-strong);
+  text-align: center;
+}
+.shooter-prompt-card small {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--brand-primary);
+  letter-spacing: 0.05em;
+}
+.shooter-prompt-card strong {
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 3vw, 1.55rem);
+  color: var(--text-primary);
+}
+.shooter-canvas-wrap {
+  border-radius: 20px;
+  overflow: hidden;
+  border: 2px solid var(--border-strong);
+  box-shadow: var(--card-shadow-hover);
+  background: #0B132B;
+}
+.shooter-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.shooter-quick-lanes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.shooter-lane-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lane-key {
+  flex: 0 0 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--brand-indigo-soft);
+  color: var(--brand-indigo);
+  font-size: 0.76rem;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+}
+.shooter-summary-card {
+  padding: 22px;
+  text-align: center;
+  background: var(--brand-secondary-soft);
+  border-color: var(--brand-secondary);
+}
+.shooter-summary-card h2 { font-size: 1.4rem; margin-bottom: 6px; }
+.shooter-summary-card p { color: var(--text-secondary); font-size: 0.95rem; }
+
+@media (max-width: 700px) {
+  .shooter-quick-lanes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shooter-stats { gap: 10px; font-size: 0.88rem; }
+}
+
+/* ----- 2-Tier Companions: Lunar Zodiac 2027 Spotlight & Slime PNGs ----- */
+.zodiac-spotlight-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  background: linear-gradient(135deg, #FFF7ED 0%, #FFE4E1 100%);
+  border-color: #FDBA74;
+  flex-wrap: wrap;
+}
+[data-theme="dark"] .zodiac-spotlight-card {
+  background: linear-gradient(135deg, #3A1F18 0%, #2C1517 100%);
+  border-color: #9A3412;
+}
+.zodiac-spotlight-compact { padding: 12px 14px; gap: 14px; }
+.zodiac-avatar-frame {
+  flex: 0 0 74px;
+  width: 74px;
+  height: 74px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 4px 12px rgba(124, 45, 18, 0.16);
+  background: #FFF7ED;
+}
+.zodiac-avatar-sm { flex: 0 0 58px; width: 58px; height: 58px; border-radius: 14px; }
+.zodiac-img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 0; }
+.zodiac-spotlight-body {
+  flex: 1 1 220px;
+  display: grid;
+  gap: 5px;
+}
+.zodiac-badge-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.zodiac-spotlight-body strong { font-size: 0.98rem; color: var(--text-primary); }
+.zodiac-arcade-cta { flex: 0 0 auto; white-space: nowrap; }
+.zodiac-emoji-row {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.zodiac-emoji-pill {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(42, 21, 20, 0.08);
+  opacity: 0.72;
+}
+.zodiac-emoji-pill.is-featured {
+  opacity: 1;
+  background: #FFFFFF;
+  border: 2px solid var(--brand-primary);
+  transform: scale(1.08);
+}
+[data-theme="dark"] .zodiac-emoji-pill { background: rgba(255, 255, 255, 0.08); }
+
+.companion-img {
+  display: block;
+  object-fit: cover;
+  border-radius: 12px;
+  flex-shrink: 0;
+  background: var(--bg-secondary);
+}
+.companion-img.is-locked {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+.companion-strip {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+@media (max-width: 520px) {
+  .zodiac-arcade-cta { width: 100%; justify-content: center; }
+  .companion-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+/* ============================================================================
+   CALM EDITORIAL SIMPLIFICATION PASS (less AI clutter, floating cutouts,
+   crisp SVG treasure chest, clean slim rows)
+   ============================================================================ */
+
+/* Calm flat white garden surface (remove loud green gradient) */
+.garden-card {
+  background: var(--bg-secondary) !important;
+  border-color: var(--card-border) !important;
+}
+.garden-harvest-count, .muted-date {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+/* Floating transparent cutout companions (like Ni Ni!) */
+.companion-cutout {
+  background: transparent !important;
+  border-radius: 0 !important;
+  object-fit: contain !important;
+  filter: drop-shadow(0 6px 10px rgba(42, 21, 20, 0.14));
+  transition: transform 0.18s ease, filter 0.18s ease, opacity 0.18s ease;
+}
+.companion-cutout.is-locked {
+  filter: grayscale(1) drop-shadow(0 2px 4px rgba(42, 21, 20, 0.08));
+  opacity: 0.35;
+}
+.zodiac-cutout {
+  filter: drop-shadow(0 10px 16px rgba(42, 21, 20, 0.16));
+}
+.zodiac-float-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 4px 12px;
+  border-bottom: 1px solid var(--border-color);
+  flex-wrap: wrap;
+}
+.zodiac-float-copy { flex: 1 1 200px; display: grid; gap: 3px; }
+.zodiac-float-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--text-primary);
+}
+.zodiac-float-copy p { margin: 0; font-size: 0.9rem; color: var(--text-secondary); }
+
+/* Vibrant 2D game-art treasure chest */
+.chest-btn {
+  padding: 5px 8px;
+  border-radius: 14px;
+}
+.chest-svg-img {
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(42, 21, 20, 0.16));
+  transition: transform 0.18s ease, filter 0.18s ease, opacity 0.18s ease;
+}
+.chest-btn.chest-ready {
+  animation: none;
+  border-color: var(--game-gold-deep);
+  background: var(--brand-gold-soft);
+}
+.chest-btn.chest-ready .chest-svg-img {
+  filter: drop-shadow(0 5px 12px rgba(245, 158, 11, 0.42));
+}
+.chest-btn.chest-ready:hover .chest-svg-img { transform: scale(1.1); }
+.chest-btn.chest-locked .chest-svg-img {
+  filter: grayscale(0.32) saturate(0.78) drop-shadow(0 3px 6px rgba(42, 21, 20, 0.12));
+  opacity: 0.78;
+}
+
+/* Slimmer mission rows */
+.mission-reward-line { font-size: 0.76rem; color: var(--text-muted); font-weight: 600; }
+.mission-row { padding: 12px 14px; border-width: 1px; }
+.mission-done-badge { padding: 3px 10px; font-size: 0.85rem; }
+
+/* Clean Practice cards */
+.practice-slim-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.practice-grid-clean {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+}
+.practice-card-clean {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  background: var(--bg-secondary);
+}
+.practice-clean-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.practice-clean-head h3 { font-size: 1.08rem; margin: 0; }
+.practice-card-clean p { font-size: 0.86rem; color: var(--text-secondary); margin: 0; line-height: 1.45; }
+.practice-card-clean:hover .cta-arrow { transform: translateX(4px); }
+
+/* Clean Progress / Journal */
+.progress-kpi-compact { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 720px) { .progress-kpi-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.companion-pill {
+  background: transparent !important;
+  border-color: transparent !important;
+  padding: 2px;
+}
+.companion-pill:hover .companion-cutout { transform: translateY(-3px); }
+.companion-pill.is-active { background: var(--bg-tertiary) !important; border-color: var(--border-strong) !important; }
+.companion-card {
+  background: transparent !important;
+  border: 1px solid var(--border-color) !important;
+  padding: 12px;
+}
+.companion-card.is-unlocked { border-color: var(--border-strong) !important; background: var(--bg-primary) !important; }
+.companion-topic-label { color: var(--text-muted); font-weight: 700; }
+.companion-unlock-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+.companion-unlock-row .btn {
+  width: 100%;
+  justify-content: center;
+}
+.compact-list-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+}
+.muted-empty { color: var(--text-muted); font-size: 0.9rem; margin: 0; }
+.muted-sub { font-size: 0.82rem; color: var(--text-secondary); }
+.muted-strike { font-size: 0.82rem; color: var(--text-muted); text-decoration: line-through; }
+.btn-icon-bare { border: 0; background: none; color: var(--text-muted); cursor: pointer; padding: 4px 6px; font-weight: 700; }
+
+/* Subtle wallet chips */
+.wallet-chip {
+  background: var(--bg-secondary) !important;
+  color: var(--text-primary) !important;
+  border-width: 1px !important;
+  font-size: 0.88rem !important;
+  padding: 4px 12px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   DESIGN DIRECTOR POLISH: Surface inversion fix, 2-tier Practice rhythm,
+   hairline editorial FAQ & tabular-nums precision
+   ============================================================================ */
+.game-chip, .mission-counter, .garden-water-count, .shooter-stats {
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-word-spotlight {
+  background: var(--bg-secondary);
+  border: 1.5px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+  padding: 20px;
+}
+.spotlight-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.spotlight-badges { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.spotlight-hanzi { margin-top: 12px; line-height: 1.2; }
+.spotlight-meaning { font-size: 1.12rem; font-weight: 700; margin: 4px 0 12px; }
+.spotlight-example {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  background: var(--bg-primary);
+  padding: 12px 14px;
+  border-radius: 12px;
+  margin-bottom: 14px;
+  border-left: 3px solid var(--brand-primary);
+}
+.spotlight-example-target { color: var(--text-primary); margin-bottom: 4px; font-weight: 600; }
+.spotlight-cta { width: 100%; justify-content: center; }
+
+/* 2-tier Practice layout (breaks 4+4 monotony) */
+.practice-featured-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 28px;
+}
+.practice-featured-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+}
+.practice-featured-art { flex: 0 0 132px; width: 132px; border-radius: 14px; }
+.practice-featured-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.practice-featured-body h3 { font-size: 1.2rem; margin: 0; }
+.practice-featured-body p { font-size: 0.9rem; color: var(--text-secondary); margin: 0; line-height: 1.5; }
+.practice-drills-head { margin-bottom: 14px; }
+.practice-drills-head h2 { font-size: 1.2rem; font-weight: 800; color: var(--text-secondary); }
+.practice-grid-compact {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 900px) {
+  .practice-featured-grid { grid-template-columns: 1fr; }
+  .practice-grid-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 540px) {
+  .practice-featured-card { flex-direction: column; align-items: stretch; gap: 12px; }
+  .practice-featured-art { width: 100%; flex: none; }
+  .practice-grid-compact { grid-template-columns: 1fr; }
+}
+
+/* Hairline editorial FAQ (no nested box-in-a-box) */
+.faq-section {
+  max-width: 68ch;
+  width: 100%;
+  margin: 0 auto;
+  padding-top: 8px;
+}
+.faq-heading {
+  font-size: 1.35rem;
+  margin-bottom: 12px;
+  text-align: center;
+}
+.faq-section .faq-list {
+  gap: 0;
+  border-top: 1px solid var(--border-color);
+}
+.faq-section .faq-item {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-color);
+  border-radius: 0;
+}
+.faq-section .faq-question {
+  padding: 16px 4px;
+  font-size: 0.98rem;
+}
+.faq-section .faq-question:hover { color: var(--brand-primary); }
+.faq-section .faq-answer {
+  padding: 0 4px 16px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+/* Hover / focus / tap guidance popover for coins & water chips */
+.hint-chip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.hint-chip-trigger {
+  font: inherit;
+  cursor: help;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: border-color 0.16s ease, transform 0.14s ease;
+}
+.hint-chip-trigger:hover,
+.hint-chip-trigger:focus-visible {
+  border-color: var(--brand-primary) !important;
+  outline: none;
+}
+.hint-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 120;
+  width: min(260px, 82vw);
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 10px 28px rgba(42, 21, 20, 0.14);
+  text-align: left;
+  white-space: normal;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+}
+[data-theme="dark"] .hint-popover {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+.hint-chip-wrap:hover .hint-popover,
+.hint-chip-wrap:focus-within .hint-popover,
+.hint-chip-wrap.is-open .hint-popover {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.hint-popover strong {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+.hint-popover ul {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+/* Place Home wallet popovers above chips on desktop so they never collide with bottom chat pill at y=0 */
+.missions-wallet .hint-popover {
+  top: auto;
+  bottom: calc(100% + 8px);
+  transform: translateY(-4px);
+}
+.missions-wallet .hint-chip-wrap:hover .hint-popover,
+.missions-wallet .hint-chip-wrap:focus-within .hint-popover,
+.missions-wallet .hint-chip-wrap.is-open .hint-popover {
+  transform: translateY(0);
+}
+@media (max-width: 520px) {
+  .hint-popover,
+  .missions-wallet .hint-popover,
+  .hint-popover--align-start-mobile {
+    position: fixed;
+    top: auto;
+    bottom: 84px;
+    left: 16px;
+    right: 16px;
+    width: auto;
+    max-width: 340px;
+    margin: 0 auto;
+    z-index: 200;
+  }
 }

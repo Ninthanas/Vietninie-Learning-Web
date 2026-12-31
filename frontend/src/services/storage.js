@@ -4,6 +4,12 @@
 // A tiny pub/sub lets React hooks re-render when anything changes.
 // ============================================================================
 import { pushProgress, pushQuizResult, pushReset } from './api';
+import {
+  getLocalDateKey,
+  recordQuizMission,
+  recordVocabMissionAction,
+  setMissionJournalLogger
+} from './missions';
 
 const listeners = new Set();
 let version = 0;
@@ -17,6 +23,12 @@ const emit = () => {
   version += 1;
   listeners.forEach((fn) => fn());
 };
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('storage', (e) => {
+    if (e.key && e.key.startsWith('sentruc_')) emit();
+  });
+}
 
 const key = (base, dir) => `sentruc_${base}_${dir}`;
 
@@ -43,6 +55,7 @@ export function toggleLearned(dir, id) {
     set.add(numId);
     isLearned = true;
     logDailyStudy(1, false);
+    recordVocabMissionAction('learn_word', numId);
   }
   writeJson(key('learned', dir), [...set]);
   pushProgress('learned', dir, numId, { value: isLearned });
@@ -54,7 +67,10 @@ export function markLearned(dir, id, status = true, notify = true) {
   const set = getLearnedIds(dir);
   const numId = Number(id);
   if (status) {
-    if (!set.has(numId)) logDailyStudy(1, false);
+    if (!set.has(numId)) {
+      logDailyStudy(1, false);
+      recordVocabMissionAction('learn_word', numId);
+    }
     set.add(numId);
   } else {
     set.delete(numId);
@@ -113,6 +129,7 @@ export function recordSrsReview(dir, id, rating) {
     recordWordMistake(dir, id, false);
   }
   logDailyStudy(1, false);
+  recordVocabMissionAction('learn_word', id);
   emit();
   return map[id];
 }
@@ -164,7 +181,7 @@ export function getNeedsReviewIds(dir) {
 
 // ---------------------------------------------------------------- streak & daily log
 export function logDailyStudy(count = 1, notify = true) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getLocalDateKey();
   const log = readJson('sentruc_daily_log', {});
   log[today] = (log[today] || 0) + count;
   writeJson('sentruc_daily_log', log);
@@ -177,21 +194,21 @@ function updateStreak(todayStr) {
   let streak = Number(localStorage.getItem('sentruc_streak') || '1');
   if (!lastDate) streak = 1;
   else if (lastDate !== todayStr) {
-    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const yesterday = getLocalDateKey(new Date(Date.now() - 86400000));
     streak = lastDate === yesterday ? streak + 1 : 1;
   }
   localStorage.setItem('sentruc_last_study_date', todayStr);
   localStorage.setItem('sentruc_streak', String(streak));
 }
 
-export const getStreak = () => Number(localStorage.getItem('sentruc_streak') || '5');
+export const getStreak = () => Number(localStorage.getItem('sentruc_streak') || '0');
 
 export function getLast7DaysActivity() {
   const log = readJson('sentruc_daily_log', {});
   const result = [];
   for (let i = 6; i >= 0; i--) {
     const d = new Date(Date.now() - i * 86400000);
-    const iso = d.toISOString().slice(0, 10);
+    const iso = getLocalDateKey(d);
     result.push({
       date: iso,
       label: `${d.getDate()}/${d.getMonth() + 1}`,
@@ -199,6 +216,58 @@ export function getLast7DaysActivity() {
     });
   }
   return result;
+}
+
+export function getLast14DaysActivity() {
+  const log = readJson('sentruc_daily_log', {});
+  const result = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86400000);
+    const iso = getLocalDateKey(d);
+    result.push({
+      date: iso,
+      label: `${d.getDate()}/${d.getMonth() + 1}`,
+      count: Number(log[iso] || 0)
+    });
+  }
+  return result;
+}
+
+// ---------------------------------------------------------------- learning journal
+const JOURNAL_KEY = 'sentruc_journal_entries';
+const NOTES_KEY = 'sentruc_journal_notes';
+
+export const getJournalEntries = () => readJson(JOURNAL_KEY, []);
+
+export function logJournalEvent(entry) {
+  try {
+    const list = readJson(JOURNAL_KEY, []);
+    const item = {
+      id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      at: new Date().toISOString(),
+      ...entry
+    };
+    writeJson(JOURNAL_KEY, [item, ...list].slice(0, 60));
+    emit();
+    return item;
+  } catch {
+    return null;
+  }
+}
+
+export function getDailyJournalNote(dateIso = getLocalDateKey()) {
+  const map = readJson(NOTES_KEY, {});
+  return map[dateIso] || { mood: '', note: '' };
+}
+
+setMissionJournalLogger(logJournalEvent);
+
+export function saveDailyJournalNote(dateIso, mood, note) {
+  const map = readJson(NOTES_KEY, {});
+  map[dateIso] = { mood: mood || '', note: String(note || '').trim().slice(0, 200), updatedAt: new Date().toISOString() };
+  writeJson(NOTES_KEY, map);
+  emit();
+  return map[dateIso];
 }
 
 // ---------------------------------------------------------------- quiz history
@@ -214,12 +283,20 @@ export function saveQuizResult(mode, score, total) {
   });
   writeJson('sentruc_quiz_history', history.slice(0, 50));
   logDailyStudy(score, false);
+  const { passed } = recordQuizMission(score, total);
+  logJournalEvent({
+    type: 'quiz',
+    icon: passed ? '🏆' : '📝',
+    titleVi: `Hoàn thành Quiz (${mode})${passed ? ' · Đạt nhiệm vụ' : ''}`,
+    titleZh: `完成互动测验 (${mode})${passed ? ' · 已达标' : ''}`,
+    meta: `${score}/${total} (${Math.round((score / Math.max(1, total)) * 100)}%)`
+  });
   emit();
 }
 
 export function getQuizAverageAccuracy() {
   const history = readJson('sentruc_quiz_history', []);
-  if (!history.length) return 88;
+  if (!history.length) return null;
   return Math.round(history.reduce((acc, h) => acc + h.accuracy, 0) / history.length);
 }
 
@@ -250,6 +327,14 @@ export function saveLessonScore(entry) {
   const saved = getLessonScores();
   saved[entry.lesson_id] = entry;
   writeJson('sentruc_lesson_scores', saved);
+  const { passed } = recordQuizMission(entry.score, entry.total);
+  logJournalEvent({
+    type: 'lesson',
+    icon: '🎓',
+    titleVi: `Hoàn thành bài: ${entry.title_vi || entry.lesson_id}${passed ? ' · Đạt nhiệm vụ' : ''}`,
+    titleZh: `完成课程：${entry.title_zh || entry.lesson_id}${passed ? ' · 已达标' : ''}`,
+    meta: `${entry.score}/${entry.total}`
+  });
   emit();
 }
 

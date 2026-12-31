@@ -32,7 +32,14 @@ function getAudioElement() {
   return sharedAudio;
 }
 
+let sequenceTimer = null;
+
 export function stopAll() {
+  playRequestId += 1;
+  if (sequenceTimer) {
+    clearTimeout(sequenceTimer);
+    sequenceTimer = null;
+  }
   if ('speechSynthesis' in window) {
     try {
       window.speechSynthesis.cancel();
@@ -92,8 +99,9 @@ function hasNativeVoiceFor(langCode = 'vi-VN') {
   }
 }
 
-function speakStreamOnly(text, langCode, reqId) {
+function speakStreamOnly(text, langCode, reqId, options = {}) {
   if (reqId !== playRequestId) return;
+  const { rate = 0.92, onEnd } = options;
   if ('speechSynthesis' in window) {
     try {
       window.speechSynthesis.cancel();
@@ -107,49 +115,77 @@ function speakStreamOnly(text, langCode, reqId) {
   const backupUrl = `https://translate.googleapis.com/translate_tts?ie=UTF-8&q=${encoded}&tl=${isVi ? 'vi' : 'zh-CN'}&client=gtx`;
   const audio = getAudioElement();
   let triedBackup = false;
+  let finished = false;
+  const done = () => {
+    if (finished || reqId !== playRequestId) return;
+    finished = true;
+    if (onEnd) onEnd();
+  };
 
+  audio.playbackRate = rate < 0.85 ? 0.82 : 1.0;
+  audio.onended = done;
   audio.onerror = () => {
-    if (reqId !== playRequestId || triedBackup) return;
+    if (reqId !== playRequestId) return;
+    if (triedBackup) {
+      done();
+      return;
+    }
     triedBackup = true;
     audio.src = backupUrl;
-    audio.play().catch(() => {});
+    audio.playbackRate = rate < 0.85 ? 0.82 : 1.0;
+    audio.play().catch(done);
   };
   audio.src = primaryUrl;
   audio.play().catch(() => {
-    if (reqId === playRequestId && !triedBackup) {
+    if (reqId !== playRequestId) return;
+    if (!triedBackup) {
       triedBackup = true;
       audio.src = backupUrl;
-      audio.play().catch(() => {});
+      audio.playbackRate = rate < 0.85 ? 0.82 : 1.0;
+      audio.play().catch(done);
+    } else {
+      done();
     }
   });
 }
 
-function speakNativeOnly(text, langCode, reqId) {
+function speakNativeOnly(text, langCode, reqId, options = {}) {
   if (reqId !== playRequestId) return;
+  const { rate = 0.92, onEnd } = options;
   try {
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = langCode;
-    utter.rate = 0.92;
+    utter.rate = rate;
     const voices = window.speechSynthesis.getVoices() || [];
     const prefix = langCode.toLowerCase().slice(0, 2);
     const voice =
       voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix) && v.localService) ||
       voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix));
     if (voice) utter.voice = voice;
+    let finished = false;
+    const done = () => {
+      if (finished || reqId !== playRequestId) return;
+      finished = true;
+      if (onEnd) onEnd();
+    };
+    utter.onend = done;
     utter.onerror = () => {
-      if (reqId === playRequestId) speakStreamOnly(text, langCode, reqId);
+      if (reqId === playRequestId) speakStreamOnly(text, langCode, reqId, options);
     };
     window.speechSynthesis.speak(utter);
   } catch (e) {
-    speakStreamOnly(text, langCode, reqId);
+    speakStreamOnly(text, langCode, reqId, options);
   }
 }
 
-export function speak(text, langCode = 'zh-CN') {
-  if (!text) return;
+export function speak(text, langCode = 'zh-CN', options = {}) {
+  if (!text) {
+    if (options.onEnd) options.onEnd();
+    return;
+  }
   const clean = String(text).trim();
   const now = Date.now();
-  if (clean === lastSpeakText && now - lastSpeakTime < 350) return; // anti double-click echo
+  if (!options.bypassDedup && clean === lastSpeakText && now - lastSpeakTime < 350) return; // anti double-click echo
   lastSpeakText = clean;
   lastSpeakTime = now;
 
@@ -157,8 +193,46 @@ export function speak(text, langCode = 'zh-CN') {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('vietninie:tts-speak'));
   }
-  const reqId = ++playRequestId;
   stopAll();
-  if (hasNativeVoiceFor(langCode)) speakNativeOnly(clean, langCode, reqId);
-  else speakStreamOnly(clean, langCode, reqId);
+  const reqId = playRequestId;
+  if (hasNativeVoiceFor(langCode)) speakNativeOnly(clean, langCode, reqId, options);
+  else speakStreamOnly(clean, langCode, reqId, options);
+}
+
+/**
+ * Plays an ordered array of `{ text, lang, rate }` segments back-to-back
+ * with zero echo. Calling `stopAll()` or `speak()` cancels cleanly.
+ */
+export function speakSequence(segments, gapMs = 380, onStateChange) {
+  const valid = (segments || []).filter((s) => s && String(s.text || '').trim());
+  stopAll();
+  if (!valid.length) {
+    if (onStateChange) onStateChange(false, -1);
+    return;
+  }
+  ensureNoReferrer();
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('vietninie:tts-speak'));
+  }
+  const seqId = playRequestId;
+
+  const playAt = (i) => {
+    if (seqId !== playRequestId) return;
+    if (i >= valid.length) {
+      if (onStateChange) onStateChange(false, -1);
+      return;
+    }
+    const seg = valid[i];
+    if (onStateChange) onStateChange(true, i);
+    const next = () => {
+      if (seqId !== playRequestId) return;
+      sequenceTimer = setTimeout(() => playAt(i + 1), gapMs);
+    };
+    const opts = { rate: seg.rate || 0.92, onEnd: next };
+    const clean = String(seg.text).trim();
+    if (hasNativeVoiceFor(seg.lang)) speakNativeOnly(clean, seg.lang, seqId, opts);
+    else speakStreamOnly(clean, seg.lang, seqId, opts);
+  };
+
+  playAt(0);
 }

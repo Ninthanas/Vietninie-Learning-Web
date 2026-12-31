@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import Badge from '../common/Badge';
 import SpeakButton from '../common/SpeakButton';
 import ScriptText, { TradBadge } from '../common/ScriptText';
+import HighlightedExample from '../common/HighlightedExample';
 import { useLanguage } from '../../hooks/useLanguage';
 import { useProgress } from '../../hooks/useProgress';
 import { useUI } from '../../hooks/useUI';
@@ -10,6 +11,7 @@ import { getScriptPair, getTaiwanComparison } from '../../services/chineseScript
 import { formatScript } from '../../services/chineseScript';
 import { pickFields } from '../../utils/helpers';
 import { isGenericUsageNote } from '../../utils/vietnameseExamples';
+import { recordVocabMissionAction } from '../../services/missions';
 
 /** Renders trusted HTML from the dataset (usage_note) with Traditional hints applied. */
 function UsageNote({ text }) {
@@ -36,7 +38,7 @@ export default function VocabCard({ item, variant = 'full' }) {
 
   const word = isLearningZh ? <ScriptText text={item.word} /> : item.word;
   const meaning = isLearningZh ? f.meaning : <ScriptText text={f.meaning} />;
-  const exTarget = isLearningZh ? <ScriptText text={f.exTarget} /> : f.exTarget;
+  const exTarget = <HighlightedExample text={f.exTarget} word={item.word} isChinese={isLearningZh} />;
 
   const onFav = () => {
     const now = toggleFavorite(item.id);
@@ -60,7 +62,12 @@ export default function VocabCard({ item, variant = 'full' }) {
             ))}
             {isLearningZh && !preview && twComp && <Badge variant="indigo">{pick('Đài', '台湾')}: {twComp.tw}</Badge>}
           </div>
-          <SpeakButton text={item.word} lang={f.speechLang} aria-label="Listen pronunciation">
+          <SpeakButton
+            text={item.word}
+            lang={f.speechLang}
+            aria-label="Listen pronunciation"
+            onAfterSpeak={() => recordVocabMissionAction('play_audio', item.id)}
+          >
             🔊 {isLearningZh ? 'Nghe' : preview ? '发音' : '听发音'}
           </SpeakButton>
         </div>

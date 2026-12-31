@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import Button from '../components/common/Button';
 import EmptyState from '../components/common/EmptyState';
 import Pagination from '../components/common/Pagination';
@@ -15,6 +15,8 @@ import { stripTones } from '../utils/helpers';
 import { getTopics } from '../services/dataService';
 import { topicStats, cleanTopicName } from '../utils/topics';
 import TopicGrid from '../components/vocabulary/TopicGrid';
+import { useMissions } from '../components/home/DailyMissionsWidget';
+import { hasClaimableMission } from '../services/missions';
 
 const PAGE_SIZE = 24;
 const DEFAULT_FILTERS = { query: '', status: 'all', topic: 'all', level: 'all', wordType: 'all' };
@@ -47,6 +49,8 @@ export default function Vocabulary() {
   const { isLearningZh, t, pick } = useLanguage();
   const { items, loading } = useVocabulary();
   const { learned, favorites, review, mistakeCounts } = useProgress();
+  const missions = useMissions();
+  const readyToClaim = hasClaimableMission(missions);
   const [params] = useSearchParams();
   const [mode, setMode] = useState(params.get('mode') === 'flashcard' ? 'flashcard' : 'list');
   const [filters, setFilters] = useState({ ...DEFAULT_FILTERS, topic: params.get('topic') || 'all', status: params.get('status') || 'all', query: params.get('q') || '' });
@@ -109,8 +113,17 @@ export default function Vocabulary() {
             )}
           </div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+            <Link
+              to="/"
+              className={`vocab-mission-chip ${readyToClaim ? 'is-ready' : ''}`}
+              title={pick('Xem nhiệm vụ hôm nay & Vườn Ni Ni', '查看今日任务与 Ni Ni 小园')}
+            >
+              {readyToClaim
+                ? pick('🎁 Nhận thưởng!', '🎁 领取奖励!')
+                : `🌱 ${missions.counts?.words || 0}/5 · 💧 ${missions.water || 0}`}
+            </Link>
             <Button variant="outline" to="/radicals">
-              {pick('50 Bộ thủ (Có hình)', '汉字部首图解')}
+              {pick('Bộ thủ', '汉字部首')}
             </Button>
             <Button variant="outline" to="/specialized">
               {pick('Từ vựng chuyên ngành', '行业词汇')}

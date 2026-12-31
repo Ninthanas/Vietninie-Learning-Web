@@ -5,15 +5,15 @@
    ============================================================================ */
 :root {
   /* Red + white brand palette (from the logo) */
-  --bg-primary: #FFF9F8;
+  --bg-primary: #FAF7F5;
   --bg-secondary: #FFFFFF;
-  --bg-tertiary: #FFEFED;
-  --bg-glass: rgba(255, 249, 248, 0.92);
+  --bg-tertiary: #F5EEEC;
+  --bg-glass: rgba(250, 247, 245, 0.94);
   --text-primary: #2A1514;
-  --text-secondary: #5A3F3C;
-  --text-muted: #7A5E5A;
-  --border-color: #F0D5D2;
-  --border-strong: #DDB5B0;
+  --text-secondary: #5A4543;
+  --text-muted: #7C6562;
+  --border-color: #EBE0DE;
+  --border-strong: #D7C2BF;
 
   --brand-primary: #C41E17;        /* red used for text, icons, outlines (>= 4.5:1 on white and on pink) */
   --brand-primary-hover: #A8150F;
@@ -28,9 +28,9 @@
   --brand-indigo-soft: #E6E8FB;
 
   --game-ink: #2A1514;
-  --card-border: #EDD4D0;
-  --card-shadow: 0 4px 16px rgba(42, 21, 20, 0.055);
-  --card-shadow-hover: 0 8px 24px rgba(42, 21, 20, 0.09);
+  --card-border: #E8DCDA;
+  --card-shadow: 0 1px 3px rgba(42, 21, 20, 0.04);
+  --card-shadow-hover: 0 6px 18px rgba(42, 21, 20, 0.07);
   --game-gold: #FFC83D;           /* only for XP / rewards */
   --game-gold-deep: #E39A00;
   --font-display: 'Baloo 2', 'Plus Jakarta Sans', 'Noto Sans SC', sans-serif;
@@ -163,8 +163,9 @@ h3 { font-weight: 700; }
   box-shadow: var(--card-shadow);
   border-radius: var(--radius-lg);
 }
-.card:hover { transform: translateY(-2px); box-shadow: var(--card-shadow-hover); }
-.card { transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
+.card { transition: box-shadow 0.18s ease, border-color 0.18s ease; }
+a.card, button.card { transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
+a.card:hover, button.card:hover { transform: translateY(-2px); box-shadow: var(--card-shadow-hover); border-color: var(--border-strong); }
 
 .badge { border: 1px solid var(--border-strong); font-family: var(--font-display); font-weight: 700; font-size: 0.8rem; padding: 2px 10px; }
 
@@ -199,9 +200,20 @@ h3 { font-weight: 700; }
 }
 .game-chip svg { width: 18px; height: 18px; flex-shrink: 0; }
 .game-chip small { font-weight: 700; font-size: 0.72rem; color: var(--text-muted); }
-.game-chip-streak { background: #FFE9D6; }
-.game-chip-xp { background: #FFF3C4; }
-[data-theme="dark"] .game-chip-streak, [data-theme="dark"] .game-chip-xp { color: #2B1B17; }
+.game-chip-streak,
+.game-chip-xp,
+.game-chip-coins {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+[data-theme="dark"] .game-chip-streak,
+[data-theme="dark"] .game-chip-xp,
+[data-theme="dark"] .game-chip-coins {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
 
 .hero-title { font-size: clamp(2.2rem, 4.6vw, 3.6rem); line-height: 1.08; }
 .hero-eyebrow { border: 2px solid var(--game-ink); font-family: var(--font-display); }
@@ -209,8 +221,8 @@ h3 { font-weight: 700; }
 @media (max-width: 1100px) { .game-chip small { display: none; } }
 @media (max-width: 700px) { .game-stats { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .btn, .btn-icon, .lang-switch-btn, .card { transition: none; }
-  .btn:hover, .btn:active, .card:hover { transform: none; }
+  .btn, .btn-icon, .lang-switch-btn, .card, a.card, button.card { transition: none; }
+  .btn:hover, .btn:active, a.card:hover, button.card:hover { transform: none; }
 }
 
 /* Keep the navbar from overflowing when the stat chips are shown */

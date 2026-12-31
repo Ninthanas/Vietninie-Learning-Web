@@ -13,3 +13,5 @@ class ChatRequest(BaseModel):
     # Previous turns (oldest first). The client keeps the conversation; the server is stateless.
     history: list[ChatMessage] = Field(default_factory=list, max_length=30)
     language: Language = Language.VI
+    level: str | None = Field(default=None, max_length=12)
+    direction: str | None = Field(default=None, max_length=16)

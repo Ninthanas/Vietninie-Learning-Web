@@ -54,14 +54,14 @@ export default function OnboardingModal() {
         </button>
         <LogoMark size={88} />
         <h2 id="onboardModalTitle" style={{ fontSize: '1.35rem' }}>
-          欢迎来到 Vietninie (越学越辣)! 🌶️
+          欢迎来到 Vietninie
           <div style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-secondary)', marginTop: 4 }}>
-            Chào mừng bạn đến với Vietninie!
+            Chào mừng đến với Vietninie
           </div>
         </h2>
         <p style={{ color: 'var(--text-secondary)', marginTop: 6 }}>
-          请选择您的母语，系统将为您匹配学习方案：<br />
-          <span style={{ fontSize: '0.88rem' }}>Hãy chọn ngôn ngữ mẹ đẻ của bạn để thiết lập chương trình học:</span>
+          你想学哪种语言？<br />
+          <span style={{ fontSize: '0.88rem' }}>Bạn muốn học ngôn ngữ nào?</span>
         </p>
 
         <div className="onboarding-grid">
@@ -88,7 +88,7 @@ export default function OnboardingModal() {
 
         <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
           <Trans k="onboardConfirm" as="button" type="button" className="btn btn-primary" style={{ flex: 2, padding: 14, fontSize: '0.96rem' }} onClick={confirm}>
-            Hoàn tất & Bắt đầu học 🚀
+            Bắt đầu học
           </Trans>
           <button
             type="button"

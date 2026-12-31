@@ -63,15 +63,18 @@ class GeminiAiToolsService:
         if self._client is None:
             raise ChatUnavailableError("Chưa cấu hình GEMINI_API_KEY cho AI service.")
         try:
+            cfg_kwargs = {
+                "system_instruction": system_prompt,
+                "temperature": 0.4,
+                "max_output_tokens": 700,
+                "response_mime_type": "application/json",
+            }
+            if "2.5" in self._settings.gemini_model:
+                cfg_kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
             response = await self._client.aio.models.generate_content(
                 model=self._settings.gemini_model,
                 contents=[types.Content(role="user", parts=[types.Part.from_text(text=user_prompt)])],
-                config=types.GenerateContentConfig(
-                    system_instruction=system_prompt,
-                    temperature=0.4,
-                    max_output_tokens=700,
-                    response_mime_type="application/json",
-                ),
+                config=types.GenerateContentConfig(**cfg_kwargs),
             )
         except genai_errors.APIError as exc:
             log.warning("Gemini AI tool error %s: %s", exc.code, exc.message)

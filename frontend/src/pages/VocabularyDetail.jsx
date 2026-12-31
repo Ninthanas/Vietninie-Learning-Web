@@ -4,6 +4,7 @@ import Badge from '../components/common/Badge';
 import Loading from '../components/common/Loading';
 import SpeakButton from '../components/common/SpeakButton';
 import ScriptText from '../components/common/ScriptText';
+import HighlightedExample from '../components/common/HighlightedExample';
 import InsightSections from '../components/vocabulary/InsightSections';
 import RelatedWordCard from '../components/vocabulary/RelatedWordCard';
 import { useVocabulary } from '../hooks/useVocabulary';
@@ -75,7 +76,7 @@ export default function VocabularyDetail() {
           <h3 style={{ marginBottom: 12 }}>📝 {isLearningZh ? 'Câu ví dụ & Ghi chú bổ sung' : '标准语境例句与备注'}</h3>
           <div className="vocab-example-box" style={{ fontSize: '1.05rem', padding: 18 }}>
             <div className="ex-target" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-              <span>{isLearningZh ? <ScriptText text={f.exTarget} /> : f.exTarget}</span>
+              <span><HighlightedExample text={f.exTarget} word={item.word} isChinese={isLearningZh} /></span>
               <SpeakButton text={f.exTarget} lang={f.speechLang} className="btn btn-sm btn-outline">🔊 {isLearningZh ? 'Nghe câu' : '听例句'}</SpeakButton>
             </div>
             {f.exPinyin && <div className="ex-py" style={{ fontSize: '0.95rem', margin: '6px 0' }}>{f.exPinyin}</div>}

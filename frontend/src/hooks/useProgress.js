@@ -19,6 +19,8 @@ export function useProgress() {
       streak: storage.getStreak(),
       quizAccuracy: storage.getQuizAverageAccuracy(),
       last7Days: storage.getLast7DaysActivity(),
+      last14Days: storage.getLast14DaysActivity(),
+      journalEntries: storage.getJournalEntries(),
       lessonScores: storage.getLessonScores()
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps

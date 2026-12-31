@@ -136,16 +136,31 @@ export default function AiConversation() {
                     border: isUser ? 'none' : '1px solid var(--border-color)'
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                    <span style={{ fontWeight: 700, fontSize: '1rem' }}>{m.content}</span>
-                    {!isUser && (
-                      <SpeakButton text={m.content} lang="vi-VN" className="btn btn-sm btn-outline" style={{ minHeight: 30, padding: '2px 8px' }}>
-                        🔊
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                    <span style={{ fontWeight: 700, fontSize: '1rem', flex: '1 1 180px' }}>{m.content}</span>
+                    <div className="bilingual-speak-group">
+                      <SpeakButton
+                        text={m.content}
+                        lang="vi-VN"
+                        className={isUser ? 'btn btn-sm speak-pill-user' : 'btn btn-sm btn-outline speak-pill-btn'}
+                        title={pick('Nghe tiếng Việt', '听越南语')}
+                      >
+                        🔊 VI
                       </SpeakButton>
-                    )}
+                      {!isUser && m.zh && (
+                        <SpeakButton
+                          text={m.zh}
+                          lang="zh-CN"
+                          className="btn btn-sm btn-outline speak-pill-btn"
+                          title={pick('Nghe tiếng Trung', '听中文')}
+                        >
+                          🔊 中文
+                        </SpeakButton>
+                      )}
+                    </div>
                   </div>
                   {m.zh && (
-                    <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', marginTop: 4 }}>{m.zh}</div>
+                    <div style={{ fontSize: '0.86rem', color: isUser ? 'rgba(255,255,255,0.88)' : 'var(--text-secondary)', marginTop: 4 }}>{m.zh}</div>
                   )}
                 </div>
 

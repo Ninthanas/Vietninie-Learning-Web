@@ -1,6 +1,7 @@
 import Badge from '../common/Badge';
 import SpeakButton from '../common/SpeakButton';
 import ScriptText from '../common/ScriptText';
+import HighlightedExample from '../common/HighlightedExample';
 import { useLanguage } from '../../hooks/useLanguage';
 import { useUI } from '../../hooks/useUI';
 import { getScriptPair } from '../../services/chineseScript';
@@ -18,22 +19,24 @@ export default function SpotlightCard({ items }) {
 
   return (
     <div className="daily-word-spotlight">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+      <div className="spotlight-head">
+        <div className="spotlight-badges">
           <Badge variant="rose">{item.level}</Badge>
           {isLearningZh && (sp.differs ? <Badge variant="gold" title="Chữ Phồn thể (Đài Loan/Hồng Kông)">繁: {sp.trad}</Badge> : <Badge variant="jade">简·繁同字</Badge>)}
         </div>
         <SpeakButton text={item.word} lang={f.speechLang} className="btn btn-sm btn-primary">🔊 {isLearningZh ? 'Nghe' : '听发音'}</SpeakButton>
       </div>
-      <div className="spotlight-hanzi" style={{ marginTop: 10 }}>{isLearningZh ? <ScriptText text={item.word} /> : item.word}</div>
+      <div className="spotlight-hanzi">{isLearningZh ? <ScriptText text={item.word} /> : item.word}</div>
       {f.phonetic && <div className="spotlight-pinyin">{f.phonetic}</div>}
-      <div style={{ fontSize: '1.12rem', fontWeight: 700, marginBottom: 10, marginTop: f.phonetic ? 0 : 6 }}>{isLearningZh ? f.meaning : <ScriptText text={f.meaning} />}</div>
-      <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', background: 'var(--bg-secondary)', padding: '10px 12px', borderRadius: 12, marginBottom: 12, borderLeft: '3px solid var(--brand-primary)' }}>
-        <div style={{ color: 'var(--text-primary)', marginBottom: 2 }}><strong>{isLearningZh ? <ScriptText text={f.exTarget} /> : f.exTarget}</strong></div>
+      <div className="spotlight-meaning">{isLearningZh ? f.meaning : <ScriptText text={f.meaning} />}</div>
+      <div className="spotlight-example">
+        <div className="spotlight-example-target">
+          <HighlightedExample text={f.exTarget} word={item.word} isChinese={isLearningZh} />
+        </div>
         <div>{f.exNative}</div>
       </div>
-      <button type="button" className="btn btn-sm btn-outline" style={{ width: '100%' }} onClick={() => openInsight(item.id)}>
-        {isLearningZh ? 'Xem chi tiết & So sánh Giản / Phồn' : '查看词汇详情与例句'}
+      <button type="button" className="btn btn-sm btn-outline spotlight-cta" onClick={() => openInsight(item.id)}>
+        {isLearningZh ? 'Xem chi tiết từ' : '查看词条详情'}
       </button>
     </div>
   );

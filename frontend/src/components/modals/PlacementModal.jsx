@@ -2,50 +2,72 @@ import { useEffect, useState } from 'react';
 import Modal from '../common/Modal';
 import Badge from '../common/Badge';
 import ProgressBar from '../common/ProgressBar';
+import SpeakButton from '../common/SpeakButton';
 import { useUI } from '../../hooks/useUI';
 import { useLanguage } from '../../hooks/useLanguage';
 import { useToast } from '../../hooks/useToast';
-import { getBaseVocabulary, getGrammar } from '../../services/dataService';
-import { getPref, setPref } from '../../services/storage';
-import { HSK_OF, buildPlacementTest, scorePlacement, shouldStopAfter } from '../../utils/placement';
+import { getPref, logJournalEvent, setPref } from '../../services/storage';
+import { stopAll } from '../../services/audio';
+import { HSK_OF, KNLTV_OF, LEVELS, SKILL_META, buildPlacementTest, scorePlacement, shouldStopAfter } from '../../utils/placement';
 
 /**
- * Adaptive placement test (A1 → C2 / HSK 1 → 6). Questions are generated from the vocabulary +
- * grammar banks every time, so a retake is a different test. phases: intro → question → result
+ * Calibrated adaptive placement test:
+ *   * VI direction -> KNLTV Bậc 1–5 (A1–C1)
+ *   * ZH direction -> HSK 1–5 (A1–C1)
+ * 3 balanced questions per level (max 15 items, ~3 min), with toggleable Listening audio
+ * and direct self-selection shortcuts.
  */
 export default function PlacementModal() {
   const { placementOpen, closePlacement } = useUI();
-  const { isVi, learningLang, isLearningZh } = useLanguage();
+  const { isVi, learningLang, isLearningZh, pick } = useLanguage();
   const { showToast } = useToast();
 
   const [phase, setPhase] = useState('intro');
-  const [loading, setLoading] = useState(false);
+  const [includeListening, setIncludeListening] = useState(true);
   const [questions, setQuestions] = useState([]);
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState({});
   const [result, setResult] = useState(null);
+  const [showReview, setShowReview] = useState(false);
 
   useEffect(() => {
-    if (placementOpen) setPhase('intro');
+    if (placementOpen) {
+      setPhase('intro');
+      setShowReview(false);
+    } else {
+      stopAll();
+    }
   }, [placementOpen]);
 
-  const start = async () => {
-    setLoading(true);
-    try {
-      const [vocab, grammar] = await Promise.all([getBaseVocabulary(learningLang), getGrammar(learningLang)]);
-      setQuestions(buildPlacementTest({ vocab, grammar, dir: learningLang, isVi }));
-      setAnswers({});
-      setIndex(0);
-      setPhase('question');
-    } catch {
-      showToast(isVi ? 'Không tạo được đề, thử lại nhé.' : '生成试题失败，请重试。');
-    } finally {
-      setLoading(false);
-    }
+  const start = () => {
+    stopAll();
+    const qs = buildPlacementTest({ dir: learningLang, isVi, includeListening });
+    setQuestions(qs);
+    setAnswers({});
+    setIndex(0);
+    setShowReview(false);
+    setPhase('question');
   };
 
-  // optionIdx === -1 means "I don't know" (counts as wrong, discourages guessing)
+  const levelBadgeText = (lv) => (isLearningZh ? `${lv} · ${HSK_OF[lv]}` : `${lv} · KNLTV ${KNLTV_OF[lv]}`);
+
+  const applyLevel = (level, fromTest = false) => {
+    stopAll();
+    setPref('sentruc_user_level', level);
+    setPref('vietmigo_current_level', level);
+    if (!fromTest) {
+      setPref('sentruc_placement_level', level);
+    }
+    closePlacement();
+    showToast(
+      isVi
+        ? `🎯 Đã cập nhật trình độ học thành: ${levelBadgeText(level)}!`
+        : `🎯 已将学习等级更新为：${levelBadgeText(level)}！`
+    );
+  };
+
   const choose = (q, optionIdx) => {
+    stopAll();
     const next = { ...answers, [q.id]: optionIdx };
     setAnswers(next);
     const last = index + 1 >= questions.length;
@@ -53,6 +75,13 @@ export default function PlacementModal() {
       const res = scorePlacement(questions, next);
       setPref('sentruc_placement_level', res.recommended_level);
       setPref('sentruc_placement_result', JSON.stringify(res));
+      logJournalEvent({
+        type: 'placement',
+        icon: '🧭',
+        titleVi: `Hoàn thành test trình độ: ${res.recommended_level}`,
+        titleZh: `完成水平定级测试：${res.recommended_level}`,
+        meta: `${res.total_correct}/${res.total_questions}`
+      });
       setResult(res);
       setPhase('result');
       return;
@@ -60,65 +89,128 @@ export default function PlacementModal() {
     setIndex(index + 1);
   };
 
-  const applyLevel = (level) => {
-    setPref('sentruc_user_level', level);
-    setPref('vietmigo_current_level', level);
-    closePlacement();
-    showToast(isVi ? `🎯 Đã cập nhật trình độ học của bạn thành: ${level}!` : `🎯 已将您的学习等级更新为：${level}！`);
-  };
-
   const q = questions[index];
   const savedLevel = getPref('sentruc_placement_level');
-  const levelLabel = (lv) => (isLearningZh ? `${lv} · ${HSK_OF[lv]}` : lv);
+  const skillInfo = q ? SKILL_META[q.skill] || SKILL_META.vocab : null;
 
   return (
-    <Modal open={placementOpen} onClose={closePlacement} header={<Badge variant="rose">🎯 Placement Test (A1 → C2 / HSK 1 → 6)</Badge>}>
+    <Modal
+      open={placementOpen}
+      onClose={closePlacement}
+      maxWidth={660}
+      header={
+        <Badge variant="rose">
+          {isLearningZh
+            ? pick('🎯 Định vị HSK 1–5 / A1–C1', '🎯 HSK 1–5 / A1–C1 定级')
+            : pick('🎯 Định vị KNLTV 1–5 / A1–C1', '🎯 KNLTV 1–5 / A1–C1 定级')}
+        </Badge>
+      }
+    >
       {phase === 'intro' && (
-        <div style={{ textAlign: 'center', padding: '12px 8px' }}>
-          <div style={{ fontSize: '3.4rem', marginBottom: 10 }}>🧭</div>
-          <h2 style={{ fontSize: '1.65rem', fontWeight: 800, marginBottom: 8 }}>
-            {isVi ? 'Bài Kiểm Tra Đánh Giá Năng Lực Đầu Vào' : '越南语 / 中文 水平定级测试'}
+        <div style={{ textAlign: 'center', padding: '8px 6px' }}>
+          <div style={{ fontSize: '2.8rem', marginBottom: 8 }}>🧭</div>
+          <h2 style={{ fontSize: '1.55rem', fontWeight: 800, marginBottom: 8 }}>
+            {isLearningZh
+              ? 'Kiểm tra trình độ tiếng Trung (HSK 1–5)'
+              : '越南语水平定级测试（KNLTV 1–5 阶）'}
           </h2>
-          <p style={{ color: 'var(--text-secondary)', marginBottom: 14, lineHeight: 1.6 }}>
-            {isVi
-              ? 'Tối đa 30 câu, đi từ dễ đến khó (A1 → C2). Đề được tạo mới mỗi lần: hiểu nghĩa từ, nhớ từ, điền từ vào câu và ngữ pháp. Bài sẽ tự dừng khi bạn chạm trần trình độ.'
-              : '最多30题，由易到难（A1 → C2）。每次随机出题：词义辨析、词汇回忆、句中填空和语法。达到您的水平上限后会自动结束。'}
+          <p style={{ color: 'var(--text-secondary)', marginBottom: 14, lineHeight: 1.6, fontSize: '0.94rem' }}>
+            {isLearningZh
+              ? 'Tối đa 15 câu (~3 phút), chuẩn hóa theo CEFR A1–C1 / HSK 1–5. Gồm 5 kỹ năng: Từ vựng, Ngữ pháp, Giao tiếp, Đọc hiểu & Nghe hiểu. Tự dừng khi chạm trần.'
+              : '最多 15 题（约 3 分钟），对标越南语 6 级能力框架（KNLTV 1–5 / A1–C1）。涵盖词汇、语法、交际、阅读与听力 5 项能力，达到上限自动结束。'}
           </p>
-          <p style={{ color: 'var(--text-secondary)', marginBottom: 18, fontSize: '0.9rem' }}>
-            💡 {isVi ? 'Không biết thì chọn “Tôi không biết” — đoán bừa sẽ làm kết quả kém chính xác.' : '不会就选“我不知道”——乱猜会让结果不准确。'}
-          </p>
+
+          <label
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '8px 14px',
+              borderRadius: 999,
+              border: '1.5px solid var(--border-color)',
+              background: 'var(--bg-primary)',
+              fontSize: '0.88rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              marginBottom: 16
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={includeListening}
+              onChange={(e) => setIncludeListening(e.target.checked)}
+              style={{ width: 16, height: 16, accentColor: 'var(--btn-bg)' }}
+            />
+            {pick('Bao gồm câu Nghe hiểu (cần loa/tai nghe)', '包含听力题（需打开声音）')}
+          </label>
+
           {savedLevel && (
-            <div style={{ marginBottom: 18, padding: 12, borderRadius: 12, background: 'var(--brand-secondary-soft)', color: 'var(--brand-secondary)', fontWeight: 700 }}>
-              🏆 {isVi ? `Kết quả đánh giá gần nhất của bạn: Trình độ ${savedLevel}` : `您上次的定级结果：${savedLevel} 等级`}
+            <div style={{ marginBottom: 16, padding: 10, borderRadius: 12, background: 'var(--brand-secondary-soft)', color: 'var(--brand-secondary)', fontWeight: 700, fontSize: '0.9rem' }}>
+              🏆 {pick(`Kết quả gần nhất: ${savedLevel}`, `上次定级结果：${savedLevel}`)}
             </div>
           )}
-          <button type="button" className="btn btn-primary" style={{ padding: '14px 36px', fontSize: '1rem' }} onClick={start} disabled={loading}>
-            🚀 {loading ? (isVi ? 'Đang tạo đề…' : '正在出题…') : isVi ? 'Bắt đầu làm bài test ngay' : '立即开始定级测试'}
-          </button>
+
+          <div>
+            <button type="button" className="btn btn-primary" style={{ padding: '13px 34px', fontSize: '1rem' }} onClick={start}>
+              🚀 {pick('Bắt đầu làm bài (~3 phút)', '开始测试（约 3 分钟）')}
+            </button>
+          </div>
+
+          <div style={{ marginTop: 22, paddingTop: 16, borderTop: '1px dashed var(--border-color)' }}>
+            <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', fontWeight: 700, marginBottom: 8 }}>
+              {pick('Đã biết trình độ của mình? Chọn nhanh:', '已经了解自己水平？直接选择：')}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+              {LEVELS.map((lv) => (
+                <button
+                  key={lv}
+                  type="button"
+                  className="btn btn-sm btn-outline"
+                  onClick={() => applyLevel(lv, false)}
+                >
+                  {lv}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 
       {phase === 'question' && q && (
         <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ fontWeight: 700, color: 'var(--text-secondary)' }}>
-              {isVi ? `Câu ${index + 1} / ${questions.length}` : `题目 ${index + 1} / ${questions.length}`}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+            <span style={{ fontWeight: 700, color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
+              {pick(`Câu ${index + 1} / ${questions.length}`, `第 ${index + 1} / ${questions.length} 题`)}
             </span>
-            <Badge variant="jade">{isVi ? `Cấp độ: ${levelLabel(q.level)}` : `难度等级: ${levelLabel(q.level)}`}</Badge>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <Badge variant="indigo">
+                {skillInfo.icon} {pick(skillInfo.vi, skillInfo.zh)}
+              </Badge>
+              <Badge variant="jade">{levelBadgeText(q.level)}</Badge>
+            </div>
           </div>
-          <ProgressBar percent={Math.round((index / questions.length) * 100)} height={8} style={{ marginBottom: 20 }} />
-          <div style={{ color: 'var(--text-secondary)', fontWeight: 700, fontSize: '0.9rem', marginBottom: 8 }}>{q.prompt}</div>
-          <h3
-            style={{
-              fontSize: q.stemClass === 'word' ? '2.2rem' : q.stemClass === 'meaning' ? '1.4rem' : '1.2rem',
-              fontWeight: 800,
-              marginBottom: q.hint ? 6 : 18,
-              lineHeight: 1.5
-            }}
-          >
+
+          <ProgressBar percent={Math.round((index / questions.length) * 100)} height={8} style={{ marginBottom: 18 }} />
+
+          <div style={{ color: 'var(--text-secondary)', fontWeight: 700, fontSize: '0.9rem', marginBottom: 10 }}>
+            {q.prompt}
+          </div>
+
+          {q.audioText && (
+            <div className="placement-audio-box">
+              <SpeakButton text={q.audioText} lang={q.audioLang} className="btn btn-sm btn-primary">
+                🔊 {pick('Phát câu nghe', '播放音频')}
+              </SpeakButton>
+              <SpeakButton text={q.audioText} lang={q.audioLang} rate={0.75} className="btn btn-sm btn-outline">
+                🐢 {pick('Nghe chậm 0.75x', '慢速 0.75x')}
+              </SpeakButton>
+            </div>
+          )}
+
+          <h3 style={{ fontSize: '1.18rem', fontWeight: 800, marginBottom: 16, lineHeight: 1.6, whiteSpace: 'pre-line' }}>
             {q.stem}
           </h3>
-          {q.hint && <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: 18, lineHeight: 1.5 }}>{q.hint}</div>}
+
           <div>
             {q.options.map((opt, idx) => (
               <button key={`${q.id}-${idx}`} type="button" className="placement-option-btn" onClick={() => choose(q, idx)}>
@@ -126,42 +218,97 @@ export default function PlacementModal() {
               </button>
             ))}
             <button type="button" className="placement-option-btn" style={{ opacity: 0.75, borderStyle: 'dashed' }} onClick={() => choose(q, -1)}>
-              🤷 {isVi ? 'Tôi không biết' : '我不知道'}
+              🤷 {pick('Tôi chưa biết câu này', '我还不确定 / 跳过')}
             </button>
           </div>
         </div>
       )}
 
       {phase === 'result' && result && (
-        <div style={{ textAlign: 'center', padding: '10px 4px' }}>
-          <div style={{ fontSize: '3.5rem', marginBottom: 8 }}>🏆</div>
-          <h2 style={{ fontSize: '1.6rem', fontWeight: 800 }}>{isVi ? 'Kết Quả Đánh Giá Trình Độ Của Bạn' : '您的语言水平定级报告'}</h2>
-          <p style={{ color: 'var(--text-secondary)', marginTop: 4 }}>
-            {isVi ? `Số câu đúng: ${result.total_correct} / ${result.total_questions}` : `答对题数：${result.total_correct} / ${result.total_questions}`}
-            {result.skipped > 0 && (isVi ? ` · bỏ qua ${result.skipped} câu` : ` · 跳过 ${result.skipped} 题`)}
+        <div style={{ textAlign: 'center', padding: '6px 4px' }}>
+          <div style={{ fontSize: '2.8rem', marginBottom: 6 }}>🏆</div>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 800 }}>
+            {pick('Kết quả đánh giá trình độ', '语言水平定级结果')}
+          </h2>
+          <p style={{ color: 'var(--text-secondary)', marginTop: 4, fontSize: '0.92rem' }}>
+            {pick(`Đúng ${result.total_correct} / ${result.total_questions} câu`, `答对 ${result.total_correct} / ${result.total_questions} 题`)}
+            {result.skipped > 0 && pick(` · bỏ qua ${result.skipped}`, ` · 跳过 ${result.skipped}`)}
           </p>
-          <div style={{ fontSize: '2.8rem', fontWeight: 900, color: 'var(--brand-primary)', margin: '12px 0 0' }}>{result.recommended_level}</div>
-          {isLearningZh && <div style={{ fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 12 }}>≈ {HSK_OF[result.recommended_level]}</div>}
+
+          <div style={{ fontSize: '2.5rem', fontWeight: 900, color: 'var(--brand-primary)', margin: '10px 0 2px' }}>
+            {result.recommended_level}
+          </div>
+          <div style={{ fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 12 }}>
+            {isLearningZh ? `≈ ${HSK_OF[result.recommended_level]}` : `≈ KNLTV ${KNLTV_OF[result.recommended_level]}`}
+          </div>
+
           <div className="placement-score-grid">
             {(result.level_scores || []).map((ls) => (
               <div key={ls.level} className="placement-score-cell" style={ls.tested ? undefined : { opacity: 0.4 }}>
                 <div style={{ fontWeight: 800, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{ls.level}</div>
-                <div style={{ fontWeight: 900, fontSize: '1.15rem', color: 'var(--brand-primary)', margin: '4px 0' }}>
+                <div style={{ fontWeight: 900, fontSize: '1.1rem', color: 'var(--brand-primary)', margin: '4px 0' }}>
                   {ls.tested ? `${ls.correct}/${ls.total}` : '—'}
                 </div>
-                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: ls.percentage >= 60 ? '#059669' : '#DC2626' }}>{ls.tested ? `${ls.percentage}%` : ''}</div>
+                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: ls.percentage >= 66 ? '#059669' : '#DC2626' }}>
+                  {ls.tested ? `${ls.percentage}%` : ''}
+                </div>
               </div>
             ))}
           </div>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', marginTop: 10 }}>
-            {isVi ? 'Trình độ = cấp cao nhất bạn đạt từ 60% trở lên liên tục, bắt đầu từ A1.' : '等级 = 从A1起连续达到60%以上的最高等级。'}
+
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem', marginTop: 10 }}>
+            {pick('Đạt ≥ 2/3 câu ở một bậc để vượt qua bậc đó.', '每个等级答对 ≥ 2/3 即可通过并进入下一阶。')}
           </p>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginTop: 20, flexWrap: 'wrap' }}>
-            <button type="button" className="btn btn-primary" onClick={() => applyLevel(result.recommended_level)}>
-              ✓ {isVi ? `Áp dụng trình độ ${result.recommended_level}` : `应用推荐等级 ${result.recommended_level}`}
+
+          {result.review_items?.length > 0 && (
+            <div style={{ textAlign: 'left', marginTop: 14 }}>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                style={{ width: '100%', justifyContent: 'center' }}
+                onClick={() => setShowReview((v) => !v)}
+              >
+                {showReview
+                  ? pick('Ẩn giải thích câu chưa đúng', '收起错题解析')
+                  : pick(`Xem giải thích ${result.review_items.length} câu chưa đúng`, `查看 ${result.review_items.length} 道错题解析`)}
+              </button>
+              {showReview && (
+                <div style={{ display: 'grid', gap: 8, marginTop: 10, maxHeight: 240, overflowY: 'auto' }}>
+                  {result.review_items.map((item) => (
+                    <div
+                      key={item.id}
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: 12,
+                        background: 'var(--bg-primary)',
+                        border: '1px solid var(--border-color)',
+                        fontSize: '0.86rem'
+                      }}
+                    >
+                      <div style={{ display: 'flex', gap: 6, marginBottom: 4 }}>
+                        <Badge variant="indigo">{item.level}</Badge>
+                        <Badge variant="jade">{SKILL_META[item.skill]?.icon} {pick(SKILL_META[item.skill]?.vi, SKILL_META[item.skill]?.zh)}</Badge>
+                      </div>
+                      <div style={{ fontWeight: 700 }}>{item.stem}</div>
+                      <div style={{ color: 'var(--brand-secondary)', fontWeight: 700, marginTop: 3 }}>
+                        ✓ {item.correctText}
+                      </div>
+                      {item.explanation && (
+                        <div style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{item.explanation}</div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-primary" onClick={() => applyLevel(result.recommended_level, true)}>
+              ✓ {pick(`Áp dụng ${result.recommended_level}`, `应用推荐等级 ${result.recommended_level}`)}
             </button>
-            <button type="button" className="btn btn-outline" onClick={start} disabled={loading}>
-              🔄 {isVi ? 'Làm lại bài test' : '重新测试'}
+            <button type="button" className="btn btn-outline" onClick={start}>
+              🔄 {pick('Làm lại', '重新测试')}
             </button>
           </div>
         </div>

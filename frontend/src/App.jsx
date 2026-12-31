@@ -11,6 +11,7 @@ const Grammar = lazy(() => import('./pages/Grammar'));
 const Conversation = lazy(() => import('./pages/Conversation'));
 const Listening = lazy(() => import('./pages/Listening'));
 const Quiz = lazy(() => import('./pages/Quiz'));
+const SkyShooterPage = lazy(() => import('./pages/SkyShooterPage'));
 const Practice = lazy(() => import('./pages/Practice'));
 const Progress = lazy(() => import('./pages/Progress'));
 const Settings = lazy(() => import('./pages/Settings'));
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="listening" element={<Listening />} />
         <Route path="practice" element={<Practice />} />
         <Route path="quiz" element={<Quiz />} />
+        <Route path="arcade" element={<SkyShooterPage />} />
         <Route path="progress" element={<Progress />} />
         <Route path="settings" element={<Settings />} />
         <Route path="home" element={<Navigate to="/" replace />} />

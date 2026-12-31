@@ -1,6 +1,6 @@
 import { useLanguage } from '../../hooks/useLanguage';
 import SpeakButton from '../common/SpeakButton';
-import ScriptText from '../common/ScriptText';
+import HighlightedExample from '../common/HighlightedExample';
 import Badge from '../common/Badge';
 
 function ScriptComparison({ insight, isLearningZh }) {
@@ -102,13 +102,30 @@ export default function InsightSections({ insight, variant = 'modal' }) {
                   <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--brand-primary)' }}>{line.speaker}</span>
                 )}
                 <div style={{ fontWeight: 800, fontSize: page ? '1.08rem' : '0.98rem', marginTop: page ? 4 : 2 }}>
-                  <ScriptText text={line.target} />
+                  <HighlightedExample text={line.target} word={insight.word} isChinese={line.lang.startsWith('zh')} />
                 </div>
                 <div style={{ color: 'var(--text-secondary)', fontSize: page ? '0.92rem' : '0.84rem' }}>{line.sub}</div>
               </div>
-              <SpeakButton text={line.target} lang={line.lang} className={`btn btn-sm ${page ? 'btn-primary' : 'btn-outline'}`}>
-                🔊{page ? ' Nghe' : ''}
-              </SpeakButton>
+              <div className="bilingual-speak-group">
+                <SpeakButton
+                  text={line.target}
+                  lang={line.lang}
+                  className={`btn btn-sm ${page ? 'btn-primary' : 'btn-outline'}`}
+                  title={line.lang.startsWith('zh') ? 'Nghe tiếng Trung / 听中文' : 'Nghe tiếng Việt / 听越南语'}
+                >
+                  🔊 {line.lang.startsWith('zh') ? '中文' : 'VI'}
+                </SpeakButton>
+                {line.sub && (
+                  <SpeakButton
+                    text={line.sub}
+                    lang={line.lang.startsWith('zh') ? 'vi-VN' : 'zh-CN'}
+                    className="btn btn-sm btn-outline"
+                    title={line.lang.startsWith('zh') ? 'Nghe tiếng Việt / 听越南语' : 'Nghe tiếng Trung / 听中文'}
+                  >
+                    🔊 {line.lang.startsWith('zh') ? 'VI' : '中文'}
+                  </SpeakButton>
+                )}
+              </div>
             </div>
           ))}
         </div>

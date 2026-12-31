@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import Badge from '../common/Badge';
 import SpeakButton from '../common/SpeakButton';
 import ScriptText from '../common/ScriptText';
+import HighlightedExample from '../common/HighlightedExample';
 import { useLanguage } from '../../hooks/useLanguage';
 import { useProgress } from '../../hooks/useProgress';
 import { useUI } from '../../hooks/useUI';
 import { useToast } from '../../hooks/useToast';
 import { getScriptPair } from '../../services/chineseScript';
 import { pickFields } from '../../utils/helpers';
+import { recordVocabMissionAction } from '../../services/missions';
 
 const SRS = [
   { r: 1, icon: '❌', vi: 'Chưa nhớ', zh: '未记住', when: '5 phút' },
@@ -59,7 +61,13 @@ export default function VocabFlashcard({ items }) {
         </div>
       </div>
 
-      <div className={`flashcard-3d-wrapper ${flipped ? 'flipped' : ''}`} onClick={() => setFlipped((v) => !v)}>
+      <div
+        className={`flashcard-3d-wrapper ${flipped ? 'flipped' : ''}`}
+        onClick={() => {
+          if (!flipped) recordVocabMissionAction('flip_card', item.id);
+          setFlipped((v) => !v);
+        }}
+      >
         <div className="flashcard-3d-inner">
           <div className="flashcard-face flashcard-front">
             <Badge variant="rose" style={{ marginBottom: 16 }}>
@@ -67,7 +75,13 @@ export default function VocabFlashcard({ items }) {
             </Badge>
             <div style={{ fontSize: '3.2rem', fontWeight: 800, marginBottom: 10 }}>{isLearningZh ? <ScriptText text={item.word} /> : item.word}</div>
             <div style={{ display: 'flex', gap: 10 }}>
-              <SpeakButton text={item.word} lang={f.speechLang} className="btn btn-outline" stopPropagation>
+              <SpeakButton
+                text={item.word}
+                lang={f.speechLang}
+                className="btn btn-outline"
+                stopPropagation
+                onAfterSpeak={() => recordVocabMissionAction('play_audio', item.id)}
+              >
                 🔊 {isLearningZh ? 'Nghe phát âm' : '听标准发音'}
               </SpeakButton>
               <button type="button" className="btn btn-outline" style={{ borderColor: 'var(--brand-primary)', color: 'var(--brand-primary)' }} onClick={(e) => { e.stopPropagation(); openInsight(item.id); }}>
@@ -82,7 +96,7 @@ export default function VocabFlashcard({ items }) {
             {f.phonetic && <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--brand-primary)', margin: '4px 0' }}>{f.phonetic}</div>}
             <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--brand-secondary)', marginBottom: 10 }}>{f.meaning}</div>
             <div style={{ background: 'var(--bg-primary)', padding: '12px 16px', borderRadius: 14, width: '100%', fontSize: '0.9rem' }}>
-              <div style={{ fontWeight: 700 }}>{isLearningZh ? <ScriptText text={f.exTarget} /> : f.exTarget}</div>
+              <div style={{ fontWeight: 700 }}><HighlightedExample text={f.exTarget} word={item.word} isChinese={isLearningZh} /></div>
               <div style={{ color: 'var(--text-secondary)', marginTop: 4 }}>{f.exNative}</div>
             </div>
           </div>
@@ -91,7 +105,14 @@ export default function VocabFlashcard({ items }) {
 
       <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 18 }}>
         <button type="button" className="btn btn-sm btn-outline" onClick={prev}>← {isLearningZh ? 'Từ trước' : '上一张'}</button>
-        <SpeakButton text={item.word} lang={f.speechLang} className="btn btn-sm btn-outline">🔊 {isLearningZh ? 'Nghe' : '发音'}</SpeakButton>
+        <SpeakButton
+          text={item.word}
+          lang={f.speechLang}
+          className="btn btn-sm btn-outline"
+          onAfterSpeak={() => recordVocabMissionAction('play_audio', item.id)}
+        >
+          🔊 {isLearningZh ? 'Nghe' : '发音'}
+        </SpeakButton>
         <button type="button" className="btn btn-sm btn-primary" onClick={() => openInsight(item.id)}>✨ {isLearningZh ? 'Giải mã SGK vs Đời thực' : '教科书 vs 现实解析'}</button>
         <button type="button" className={`btn btn-sm ${isFav ? 'btn-primary' : 'btn-outline'}`} onClick={() => toggleFavorite(item.id)}>❤️ {isLearningZh ? 'Yêu thích' : '收藏'}</button>
         <button type="button" className="btn btn-sm btn-outline" onClick={next}>{isLearningZh ? 'Từ tiếp' : '下一张'} →</button>

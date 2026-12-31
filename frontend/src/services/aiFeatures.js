@@ -1,4 +1,5 @@
 import { AI_BASE_URL } from './chatApi';
+import { recordMissionProgress } from './missions';
 
 const MISTAKES_KEY = 'vietninie_saved_mistakes';
 const listeners = new Set();
@@ -298,6 +299,7 @@ export function analyzeVietnameseLocally(rawSentence) {
 }
 
 export async function checkVietnameseGrammar({ sentence, level = 'A1', language = 'zh' }) {
+  recordMissionProgress('explore', 3);
   if (AI_BASE_URL) {
     try {
       const controller = new AbortController();
@@ -490,6 +492,7 @@ function localConversationTurn({ topicId, message, history, finish }) {
 }
 
 export async function sendAiConversationTurn({ topicId, message, history, level = 'A1', finish = false }) {
+  recordMissionProgress('explore', 3);
   const topic = CONVERSATION_TOPICS.find((t) => t.id === topicId) || CONVERSATION_TOPICS[0];
   if (AI_BASE_URL) {
     try {

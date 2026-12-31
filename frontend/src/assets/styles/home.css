@@ -123,12 +123,6 @@
 .mascot-floating-header img {
   width: 64px;
   height: 64px;
-  animation: floatBob 3.5s ease-in-out infinite;
-}
-
-@keyframes floatBob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
 }
 
 .daily-word-spotlight {
@@ -352,16 +346,11 @@
   font-weight: 800;
   font-size: 0.82rem;
   color: var(--text-primary);
-  animation: chipFloat 4s ease-in-out infinite;
   white-space: nowrap;
 }
 .stage-chip-a { top: 8%; left: 0; }
-.stage-chip-b { top: 30%; right: -2%; animation-delay: -1.3s; }
-.stage-chip-c { bottom: 16%; left: 2%; animation-delay: -2.4s; }
-@keyframes chipFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-7px); }
-}
+.stage-chip-b { top: 30%; right: -2%; }
+.stage-chip-c { bottom: 16%; left: 2%; }
 .stage-hint {
   position: absolute;
   bottom: 0;

@@ -5,6 +5,7 @@ import SpeakButton from '../common/SpeakButton';
 import { useLanguage } from '../../hooks/useLanguage';
 import { useVocabulary } from '../../hooks/useVocabulary';
 import { getUserCefrLevel } from '../../services/storage';
+import { recordMissionProgress } from '../../services/missions';
 import { matchesLevel, pickFields, stripTones } from '../../utils/helpers';
 
 const LEVELS = ['all', 'A1', 'A2', 'B1', 'B2'];
@@ -98,6 +99,7 @@ export default function PronunciationPractice() {
       rec.onresult = (e) => {
         const text = e.results?.[0]?.[0]?.transcript || '';
         setTranscript(text);
+        if (text) recordMissionProgress('practice', 1);
       };
       rec.onerror = (e) => {
         if (e.error === 'not-allowed') {

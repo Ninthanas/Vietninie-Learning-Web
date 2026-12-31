@@ -4,6 +4,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useLanguage } from '../../hooks/useLanguage';
 import { useTheme } from '../../hooks/useTheme';
 import { useUI } from '../../hooks/useUI';
+import { isSfxEnabled, subscribeSfx, toggleSfx } from '../../services/sfx';
 import NavIcon from '../common/NavIcon';
 import { PROGRESS_ITEM, SETTINGS_ITEM, SPECIALIZED_ITEM } from './navItems';
 
@@ -16,11 +17,14 @@ const SCRIPT_LABEL = {
 /** Avatar button + dropdown: everything that is a setting rather than a place to learn. */
 export default function AccountMenu() {
   const [open, setOpen] = useState(false);
+  const [sfxOn, setSfxOn] = useState(() => isSfxEnabled());
   const ref = useRef(null);
   const { isLoggedIn, user, openAuthModal, logout } = useAuth();
   const { nativeLang, toggleLanguage, scriptMode, cycleScriptMode, pick } = useLanguage();
   const { isDark, toggleTheme } = useTheme();
   const { openPlacement, openLessons } = useUI();
+
+  useEffect(() => subscribeSfx(setSfxOn), []);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -54,10 +58,10 @@ export default function AccountMenu() {
         <div className="account-panel" role="menu">
           <div className="account-head">{name}</div>
           <Link role="menuitem" to={PROGRESS_ITEM.to} onClick={() => setOpen(false)}>
-            {pick('Học tập của tôi', '我的学习')}
+            {pick('Tiến độ & Nhật ký học tập', '学习进度与日志')}
           </Link>
           <Link role="menuitem" to="/radicals" onClick={() => setOpen(false)}>
-            {pick('50 Bộ thủ chữ Hán (Có hình)', '汉字偏旁部首图解')}
+            {pick('50 Bộ thủ chữ Hán', '汉字偏旁部首')}
           </Link>
           <Link role="menuitem" to={SPECIALIZED_ITEM.to} onClick={() => setOpen(false)}>
             {pick('Từ vựng chuyên ngành', '行业专业词汇')}
@@ -77,6 +81,9 @@ export default function AccountMenu() {
           </button>
           <button role="menuitem" type="button" onClick={toggleTheme}>
             {pick('Giao diện', '主题外观')}: {isDark ? pick('Tối → Sáng', '深色 → 浅色') : pick('Sáng → Tối', '浅色 → 深色')}
+          </button>
+          <button role="menuitem" type="button" data-sfx="custom" onClick={toggleSfx}>
+            {pick('Âm thanh bấm', '按键音效')}: {sfxOn ? pick('Bật', '开') : pick('Tắt', '关')}
           </button>
           <Link role="menuitem" to={SETTINGS_ITEM.to} onClick={() => setOpen(false)}>
             {pick('Cài đặt & Quản trị', '设置与管理')}
