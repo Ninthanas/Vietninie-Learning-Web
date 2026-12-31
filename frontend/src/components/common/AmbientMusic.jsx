@@ -2,30 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useLanguage } from '../../hooks/useLanguage';
 import { useUI } from '../../hooks/useUI';
+import {
+  getBgmVolume,
+  isBgmEnabled,
+  setBgmEnabled as persistBgmEnabled,
+  setBgmVolume as persistBgmVolume,
+  subscribeBgm
+} from '../../services/bgm';
 
 const VIDEO_ID = 'n9iKoJ9ZE-Q';
 const LOBBY_PATHS = new Set(['/', '/progress', '/settings']);
-const ENABLED_KEY = 'vietninie_bgm_enabled';
-const VOLUME_KEY = 'vietninie_bgm_volume';
-
-function readInitialEnabled() {
-  try {
-    return localStorage.getItem(ENABLED_KEY) !== 'false';
-  } catch {
-    return true;
-  }
-}
-
-function readInitialVolume() {
-  try {
-    const raw = localStorage.getItem(VOLUME_KEY);
-    if (raw === null) return 15;
-    const n = Number(raw);
-    return Number.isFinite(n) ? Math.min(100, Math.max(0, Math.round(n))) : 15;
-  } catch {
-    return 15;
-  }
-}
 
 /**
  * Gentle background music (YouTube IFrame API, video n9iKoJ9ZE-Q).
@@ -40,8 +26,8 @@ export default function AmbientMusic() {
 
   const isLobby = LOBBY_PATHS.has(pathname) && !lessonsOpen && !placementOpen && insightId == null;
 
-  const [enabled, setEnabled] = useState(readInitialEnabled);
-  const [volume, setVolume] = useState(readInitialVolume);
+  const [enabled, setEnabled] = useState(isBgmEnabled);
+  const [volume, setVolume] = useState(getBgmVolume);
   const [showSlider, setShowSlider] = useState(false);
   const [playing, setPlaying] = useState(false);
 
@@ -53,20 +39,12 @@ export default function AmbientMusic() {
 
   stateRef.current = { isLobby, enabled, volume };
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(ENABLED_KEY, String(enabled));
-    } catch {
-      /* ignore */
-    }
-  }, [enabled]);
+  useEffect(() => subscribeBgm((next) => {
+    setEnabled(next.enabled);
+    setVolume(next.volume);
+  }), []);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(VOLUME_KEY, String(volume));
-    } catch {
-      /* ignore */
-    }
     if (readyRef.current && playerRef.current) {
       try {
         playerRef.current.setVolume(volume);
@@ -244,25 +222,23 @@ export default function AmbientMusic() {
   }, []);
 
   const toggleEnabled = () => {
-    setEnabled((prev) => {
-      const next = !prev;
-      if (readyRef.current && playerRef.current) {
-        try {
-          if (next && isLobby) {
-            const v = volume === 0 ? 15 : volume;
-            if (volume === 0) setVolume(15);
-            playerRef.current.setVolume(v);
-            playerRef.current.playVideo();
-          } else {
-            playerRef.current.pauseVideo();
-            setPlaying(false);
-          }
-        } catch {
-          /* ignore */
+    const next = !enabled;
+    persistBgmEnabled(next);
+    if (next && volume === 0) persistBgmVolume(15);
+    if (readyRef.current && playerRef.current) {
+      try {
+        if (next && isLobby) {
+          const v = volume === 0 ? 15 : volume;
+          playerRef.current.setVolume(v);
+          playerRef.current.playVideo();
+        } else {
+          playerRef.current.pauseVideo();
+          setPlaying(false);
         }
+      } catch {
+        /* ignore */
       }
-      return next;
-    });
+    }
   };
 
   return (
@@ -316,8 +292,8 @@ export default function AmbientMusic() {
                 aria-label={pick('Âm lượng nhạc nền', '背景音乐音量')}
                 onChange={(e) => {
                   const val = Number(e.target.value);
-                  setVolume(val);
-                  if (val > 0 && !enabled) setEnabled(true);
+                  persistBgmVolume(val);
+                  if (val > 0 && !enabled) persistBgmEnabled(true);
                 }}
               />
             </div>

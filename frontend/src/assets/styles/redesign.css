@@ -263,9 +263,12 @@
   accent-color: var(--btn-bg);
   cursor: pointer;
 }
+.site-footer {
+  padding-bottom: 88px;
+}
 @media (max-width: 780px) {
-  .ambient-bgm-bar { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); left: 12px; }
-  .ambient-bgm-label { display: none; }
+  .ambient-bgm-bar { display: none; }
+  .site-footer { padding-bottom: calc(152px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ============================================================================

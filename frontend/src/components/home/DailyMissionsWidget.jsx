@@ -65,6 +65,8 @@ function GardenVisual({ plantGrowth, plantStage, alt }) {
       alt={alt}
       width={128}
       height={128}
+      loading="lazy"
+      decoding="async"
       className={`garden-stage-img ${isReady ? 'is-ready' : ''} ${isSeed ? 'is-seed' : ''}`}
       style={{ transform: `scale(${scale})` }}
       onError={() => setFailed(true)}
@@ -82,6 +84,8 @@ function WaterCanIcon() {
       aria-hidden="true"
       width={26}
       height={26}
+      loading="lazy"
+      decoding="async"
       className="garden-water-can"
       onError={() => setFailed(true)}
     />

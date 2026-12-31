@@ -1,12 +1,17 @@
 // ============================================================================
-// AUDIO ENGINE — single-source TTS (no echo): native Web Speech voice first,
-// otherwise Youdao / Google TTS stream. Ported 1:1 from the legacy app.js.
+// AUDIO ENGINE — single-source TTS (no echo): native Web Speech voice first
+// (with watchdog fallback), otherwise reliable stream TTS (Google for VI,
+// Youdao + Google fallback for ZH).
 // ============================================================================
 let sharedAudio = null;
 let unlocked = false;
 let playRequestId = 0;
 let lastSpeakTime = 0;
 let lastSpeakText = '';
+let activeUtterance = null;
+let speakStartTimer = null;
+let nativeWatchdogTimer = null;
+let sequenceTimer = null;
 
 function ensureNoReferrer() {
   if (!document.querySelector('meta[name="referrer"]')) {
@@ -25,25 +30,36 @@ function getAudioElement() {
     sharedAudio.setAttribute('webkit-playsinline', '');
     try {
       sharedAudio.referrerPolicy = 'no-referrer';
-    } catch (e) {
+    } catch {
       /* ignore */
     }
   }
   return sharedAudio;
 }
 
-let sequenceTimer = null;
-
-export function stopAll() {
-  playRequestId += 1;
+function clearTimers() {
   if (sequenceTimer) {
     clearTimeout(sequenceTimer);
     sequenceTimer = null;
   }
+  if (speakStartTimer) {
+    clearTimeout(speakStartTimer);
+    speakStartTimer = null;
+  }
+  if (nativeWatchdogTimer) {
+    clearTimeout(nativeWatchdogTimer);
+    nativeWatchdogTimer = null;
+  }
+}
+
+export function stopAll() {
+  playRequestId += 1;
+  clearTimers();
+  activeUtterance = null;
   if ('speechSynthesis' in window) {
     try {
       window.speechSynthesis.cancel();
-    } catch (e) {
+    } catch {
       /* ignore */
     }
   }
@@ -53,9 +69,8 @@ export function stopAll() {
       sharedAudio.onerror = null;
       sharedAudio.onended = null;
       sharedAudio.pause();
-      sharedAudio.removeAttribute('src');
-      sharedAudio.load();
-    } catch (e) {
+      sharedAudio.currentTime = 0;
+    } catch {
       /* ignore */
     }
   }
@@ -75,7 +90,7 @@ function unlockMobileAudio() {
         audio.currentTime = 0;
       }).catch(() => {});
     }
-  } catch (e) {
+  } catch {
     /* ignore */
   }
 }
@@ -94,9 +109,25 @@ function hasNativeVoiceFor(langCode = 'vi-VN') {
   try {
     const prefix = langCode.toLowerCase().slice(0, 2);
     return (window.speechSynthesis.getVoices() || []).some((v) => v.lang && v.lang.toLowerCase().startsWith(prefix));
-  } catch (e) {
+  } catch {
     return false;
   }
+}
+
+function buildStreamUrls(text, langCode) {
+  const isVi = langCode.toLowerCase().startsWith('vi');
+  const encoded = encodeURIComponent(text);
+  if (isVi) {
+    // Youdao dictvoice returns HTTP 500 for le=vi — always use Google TTS for Vietnamese.
+    return [
+      `https://translate.googleapis.com/translate_tts?ie=UTF-8&q=${encoded}&tl=vi&client=gtx`,
+      `https://translate.googleapis.com/translate_tts?ie=UTF-8&q=${encoded}&tl=vi&client=tw-ob`
+    ];
+  }
+  return [
+    `https://dict.youdao.com/dictvoice?audio=${encoded}&le=zh`,
+    `https://translate.googleapis.com/translate_tts?ie=UTF-8&q=${encoded}&tl=zh-CN&client=gtx`
+  ];
 }
 
 function speakStreamOnly(text, langCode, reqId, options = {}) {
@@ -105,16 +136,13 @@ function speakStreamOnly(text, langCode, reqId, options = {}) {
   if ('speechSynthesis' in window) {
     try {
       window.speechSynthesis.cancel();
-    } catch (e) {
+    } catch {
       /* ignore */
     }
   }
-  const isVi = langCode.toLowerCase().startsWith('vi');
-  const encoded = encodeURIComponent(text);
-  const primaryUrl = `https://dict.youdao.com/dictvoice?audio=${encoded}&le=${isVi ? 'vi' : 'zh'}`;
-  const backupUrl = `https://translate.googleapis.com/translate_tts?ie=UTF-8&q=${encoded}&tl=${isVi ? 'vi' : 'zh-CN'}&client=gtx`;
+  const urls = buildStreamUrls(text, langCode);
   const audio = getAudioElement();
-  let triedBackup = false;
+  let urlIndex = 0;
   let finished = false;
   const done = () => {
     if (finished || reqId !== playRequestId) return;
@@ -122,59 +150,121 @@ function speakStreamOnly(text, langCode, reqId, options = {}) {
     if (onEnd) onEnd();
   };
 
-  audio.playbackRate = rate < 0.85 ? 0.82 : 1.0;
-  audio.onended = done;
-  audio.onerror = () => {
+  const tryPlay = () => {
     if (reqId !== playRequestId) return;
-    if (triedBackup) {
+    if (urlIndex >= urls.length) {
       done();
       return;
     }
-    triedBackup = true;
-    audio.src = backupUrl;
+    const nextUrl = urls[urlIndex++];
+    audio.onended = done;
+    audio.onerror = () => {
+      if (reqId !== playRequestId) return;
+      tryPlay();
+    };
+    audio.src = nextUrl;
     audio.playbackRate = rate < 0.85 ? 0.82 : 1.0;
-    audio.play().catch(done);
-  };
-  audio.src = primaryUrl;
-  audio.play().catch(() => {
-    if (reqId !== playRequestId) return;
-    if (!triedBackup) {
-      triedBackup = true;
-      audio.src = backupUrl;
-      audio.playbackRate = rate < 0.85 ? 0.82 : 1.0;
-      audio.play().catch(done);
-    } else {
-      done();
+    const p = audio.play();
+    if (p !== undefined) {
+      p.catch(() => {
+        if (reqId !== playRequestId) return;
+        tryPlay();
+      });
     }
-  });
+  };
+
+  tryPlay();
 }
 
 function speakNativeOnly(text, langCode, reqId, options = {}) {
   if (reqId !== playRequestId) return;
   const { rate = 0.92, onEnd } = options;
-  try {
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = langCode;
-    utter.rate = rate;
-    const voices = window.speechSynthesis.getVoices() || [];
-    const prefix = langCode.toLowerCase().slice(0, 2);
-    const voice =
-      voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix) && v.localService) ||
-      voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix));
-    if (voice) utter.voice = voice;
-    let finished = false;
-    const done = () => {
-      if (finished || reqId !== playRequestId) return;
-      finished = true;
-      if (onEnd) onEnd();
-    };
-    utter.onend = done;
-    utter.onerror = () => {
-      if (reqId === playRequestId) speakStreamOnly(text, langCode, reqId, options);
-    };
-    window.speechSynthesis.speak(utter);
-  } catch (e) {
+  const fallback = () => {
+    if (reqId !== playRequestId) return;
+    clearTimeout(nativeWatchdogTimer);
+    nativeWatchdogTimer = null;
+    activeUtterance = null;
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      /* ignore */
+    }
     speakStreamOnly(text, langCode, reqId, options);
+  };
+
+  try {
+    const synth = window.speechSynthesis;
+    const needsDelay = Boolean(synth.speaking || synth.pending);
+    if (synth.paused) {
+      try {
+        synth.resume();
+      } catch {
+        /* ignore */
+      }
+    }
+
+    const startSpeech = () => {
+      if (reqId !== playRequestId) return;
+      try {
+        if (synth.paused) synth.resume();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = langCode;
+        utter.rate = rate;
+        const voices = synth.getVoices() || [];
+        const prefix = langCode.toLowerCase().slice(0, 2);
+        const voice =
+          voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix) && v.localService) ||
+          voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix));
+        if (voice) utter.voice = voice;
+
+        let started = false;
+        let finished = false;
+        const clearWatchdog = () => {
+          if (nativeWatchdogTimer) {
+            clearTimeout(nativeWatchdogTimer);
+            nativeWatchdogTimer = null;
+          }
+        };
+        const done = () => {
+          if (finished || reqId !== playRequestId) return;
+          finished = true;
+          clearWatchdog();
+          if (activeUtterance === utter) activeUtterance = null;
+          if (onEnd) onEnd();
+        };
+
+        utter.onstart = () => {
+          started = true;
+          clearWatchdog();
+        };
+        utter.onend = done;
+        utter.onerror = () => {
+          if (finished || reqId !== playRequestId) return;
+          clearWatchdog();
+          fallback();
+        };
+
+        // Keep reference alive so GC does not drop onend in Chrome/Edge
+        activeUtterance = utter;
+        nativeWatchdogTimer = setTimeout(() => {
+          if (!started && !finished && reqId === playRequestId) {
+            fallback();
+          }
+        }, 1600);
+
+        synth.speak(utter);
+      } catch {
+        fallback();
+      }
+    };
+
+    if (needsDelay) {
+      speakStartTimer = setTimeout(startSpeech, 60);
+    } else {
+      startSpeech();
+    }
+  } catch {
+    fallback();
   }
 }
 

@@ -21,7 +21,7 @@ const QUICK_SAMPLES = [
 ];
 
 export default function GrammarChecker() {
-  const { pick } = useLanguage();
+  const { nativeLang, pick } = useLanguage();
   const { showToast } = useToast();
   const [sentence, setSentence] = useState('');
   const [loading, setLoading] = useState(false);
@@ -35,9 +35,33 @@ export default function GrammarChecker() {
     const input = (textOverride ?? sentence).trim();
     if (!input || loading) return;
     if (textOverride) setSentence(textOverride);
+
+    // Block Chinese-character input immediately on client side so Gemini doesn't translate it instead of checking Vietnamese.
+    if (/[\u4e00-\u9fff]/.test(input)) {
+      const isVi = nativeLang === 'vi';
+      setResult({
+        original: input,
+        is_natural: false,
+        validation_error: true,
+        corrected: '',
+        issue_summary: isVi
+          ? 'Vui lòng nhập câu tiếng Việt để kiểm tra'
+          : '检测到中文输入，请输入越南语练习句子',
+        explanation_zh: isVi
+          ? 'Công cụ này dùng để soát lỗi câu tiếng Việt. Bạn hãy nhập một câu tiếng Việt (kể cả câu ngắn vài từ) để mình kiểm tra giúp nhé!'
+          : '语法检查功能用于帮你检查越南语句子。请尝试用越南语输入你想表达的话，哪怕只有几个词也可以！',
+        examples: [
+          { vi: 'Tôi muốn uống cà phê sữa đá.', zh: '我想喝冰奶咖啡。' },
+          { vi: 'Cái này bao nhiêu tiền?', zh: '这个多少钱？' }
+        ],
+        source: 'offline'
+      });
+      return;
+    }
+
     setLoading(true);
     try {
-      const res = await checkVietnameseGrammar({ sentence: input, level, language: 'zh' });
+      const res = await checkVietnameseGrammar({ sentence: input, level, language: nativeLang });
       setResult({ ...res, original: input });
     } finally {
       setLoading(false);
@@ -129,10 +153,12 @@ export default function GrammarChecker() {
               {result.is_natural ? pick('Tự nhiên', '表达自然') : pick('Cần chỉnh nhẹ', '可以更自然')}
             </Badge>
             <div style={{ display: 'flex', gap: 8 }}>
-              <SpeakButton text={result.corrected} lang="vi-VN" className="btn btn-sm btn-outline">
-                🔊 {pick('Nghe câu đúng', '听正确发音')}
-              </SpeakButton>
-              {!result.is_natural && (
+              {result.corrected && !result.validation_error && (
+                <SpeakButton text={result.corrected} lang="vi-VN" className="btn btn-sm btn-outline">
+                  🔊 {pick('Nghe câu đúng', '听正确发音')}
+                </SpeakButton>
+              )}
+              {!result.is_natural && !result.validation_error && (
                 <Button size="sm" variant="outline" onClick={handleSave}>
                   {pick('Lưu lỗi sai', '收藏到错题本')}
                 </Button>
@@ -140,14 +166,16 @@ export default function GrammarChecker() {
             </div>
           </div>
 
-          <div style={{ marginBottom: 12 }}>
-            <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 700 }}>
-              {pick('Câu tự nhiên hơn:', '推荐说法：')}
+          {result.corrected && !result.validation_error && (
+            <div style={{ marginBottom: 12 }}>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 700 }}>
+                {pick('Câu tự nhiên hơn:', '推荐说法：')}
+              </div>
+              <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--brand-secondary)', marginTop: 4 }}>
+                {result.corrected}
+              </div>
             </div>
-            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--brand-secondary)', marginTop: 4 }}>
-              {result.corrected}
-            </div>
-          </div>
+          )}
 
           {result.issue_summary && (
             <div style={{ fontWeight: 700, marginBottom: 6, color: 'var(--text-primary)' }}>

@@ -1,9 +1,11 @@
 import Button from '../components/common/Button';
 import EmptyState from '../components/common/EmptyState';
 import { useLanguage } from '../hooks/useLanguage';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export default function NotFound() {
   const { pick } = useLanguage();
+  useDocumentTitle('Vietninie • 404');
   return (
     <section className="section-block">
       <div className="container">

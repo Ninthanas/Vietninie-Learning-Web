@@ -227,14 +227,17 @@ function capitalizeSentence(text) {
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
 }
 
-export function analyzeVietnameseLocally(rawSentence) {
+export function analyzeVietnameseLocally(rawSentence, language = 'zh') {
+  const isVi = language === 'vi';
   const sentence = (rawSentence || '').trim();
   if (!sentence) {
     return {
       is_natural: false,
       corrected: '',
-      issue_summary: '请输入越南语句子',
-      explanation_zh: '请在输入框中输入一句你想检查的越南语。',
+      issue_summary: isVi ? 'Vui lòng nhập câu tiếng Việt' : '请输入越南语句子',
+      explanation_zh: isVi
+        ? 'Hãy nhập một câu tiếng Việt bạn muốn kiểm tra vào ô phía trên.'
+        : '请在输入框中输入一句你想检查的越南语。',
       examples: [],
       source: 'offline'
     };
@@ -243,9 +246,12 @@ export function analyzeVietnameseLocally(rawSentence) {
   if (/[\u4e00-\u9fff]/.test(sentence)) {
     return {
       is_natural: false,
-      corrected: 'Tôi đang học tiếng Việt.',
-      issue_summary: '检测到中文输入，请输入越南语练习句子',
-      explanation_zh: '语法检查功能用于帮你检查越南语句子。请尝试用越南语输入你想表达的话，哪怕只有几个词也可以！',
+      corrected: '',
+      validation_error: true,
+      issue_summary: isVi ? 'Vui lòng nhập câu tiếng Việt để kiểm tra' : '检测到中文输入，请输入越南语练习句子',
+      explanation_zh: isVi
+        ? 'Công cụ này dùng để soát lỗi câu tiếng Việt. Bạn hãy nhập một câu tiếng Việt (kể cả vài từ ngắn) để kiểm tra nhé!'
+        : '语法检查功能用于帮你检查越南语句子。请尝试用越南语输入你想表达的话，哪怕只有几个词也可以！',
       examples: [
         { vi: 'Tôi muốn uống cà phê sữa đá.', zh: '我想喝冰奶咖啡。' },
         { vi: 'Cái này bao nhiêu tiền?', zh: '这个多少钱？' }
@@ -273,9 +279,10 @@ export function analyzeVietnameseLocally(rawSentence) {
     return {
       is_natural: false,
       corrected: capitalizeSentence(sentence),
-      issue_summary: '句子缺少越南语声调符号',
-      explanation_zh:
-        '你的词序看起来不错！不过越南语的六个声调和字母变音（如 ă, â, đ, ê, ô, ơ, ư）会改变词义，建议加上完整声调后再读一读。',
+      issue_summary: isVi ? 'Câu đang thiếu dấu thanh tiếng Việt' : '句子缺少越南语声调符号',
+      explanation_zh: isVi
+        ? 'Trật tự từ khá ổn rồi! Bạn nhớ thêm đầy đủ dấu thanh và chữ có mũ/móc (ă, â, đ, ê, ô, ơ, ư) để câu chính xác nghĩa nhé.'
+        : '你的词序看起来不错！不过越南语的六个声调和字母变音（如 ă, â, đ, ê, ô, ơ, ư）会改变词义，建议加上完整声调后再读一读。',
       examples: [
         { vi: 'Xin chào, tôi là người Trung Quốc.', zh: '你好，我是中国人。' },
         { vi: 'Tôi rất thích ăn phở Việt Nam.', zh: '我非常喜欢吃越南河粉。' }
@@ -287,9 +294,10 @@ export function analyzeVietnameseLocally(rawSentence) {
   return {
     is_natural: true,
     corrected: capitalizeSentence(sentence),
-    issue_summary: '句子结构基本自然！',
-    explanation_zh:
-      '从基础语法和常见搭配来看，这句话表达清晰自然。你可以点击发音按钮听一听语调，或者再试试用更长的句子练习。',
+    issue_summary: isVi ? 'Cấu trúc câu cơ bản tự nhiên!' : '句子结构基本自然！',
+    explanation_zh: isVi
+      ? 'Câu này rõ nghĩa và đúng trật tự cơ bản. Bạn có thể bấm nghe mẫu để luyện ngữ điệu hoặc thử viết câu dài hơn nhé.'
+      : '从基础语法和常见搭配来看，这句话表达清晰自然。你可以点击发音按钮听一听语调，或者再试试用更长的句子练习。',
     examples: [
       { vi: 'Hôm nay thời tiết rất đẹp.', zh: '今天天气很好。' },
       { vi: 'Bạn có thể nói chậm hơn một chút không?', zh: '你可以说慢一点吗？' }
@@ -300,6 +308,9 @@ export function analyzeVietnameseLocally(rawSentence) {
 
 export async function checkVietnameseGrammar({ sentence, level = 'A1', language = 'zh' }) {
   recordMissionProgress('explore', 3);
+  if (/[\u4e00-\u9fff]/.test(String(sentence || ''))) {
+    return analyzeVietnameseLocally(sentence, language);
+  }
   if (AI_BASE_URL) {
     try {
       const controller = new AbortController();
@@ -319,7 +330,7 @@ export async function checkVietnameseGrammar({ sentence, level = 'A1', language 
       // Fall back smoothly to local analyzer for static/offline resilience
     }
   }
-  return analyzeVietnameseLocally(sentence);
+  return analyzeVietnameseLocally(sentence, language);
 }
 
 // ---------------------------------------------------------------------------

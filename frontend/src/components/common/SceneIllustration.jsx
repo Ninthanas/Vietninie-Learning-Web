@@ -278,6 +278,8 @@ export function RewardChestSvg({ state = 'locked', tier = 'bronze' }) {
       alt=""
       width={size}
       height={size}
+      loading="lazy"
+      decoding="async"
       aria-hidden="true"
       className={`chest-svg-img chest-svg-${state}`}
       draggable={false}

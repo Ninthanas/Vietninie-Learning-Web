@@ -87,7 +87,18 @@ class GeminiAiToolsService:
             raise ChatUnavailableError("AI trả về dữ liệu chưa hợp lệ.", 502) from exc
 
     async def check_grammar(self, req: GrammarCheckRequest) -> GrammarCheckResponse:
-        prompt = f"Learner level: {req.level}\nVietnamese sentence to check: {req.sentence}"
+        lang_val = str(getattr(req.language, "value", req.language) or "zh").lower()
+        is_vi = lang_val == "vi"
+        lang_instruction = (
+            "Write `issue_summary` and `explanation_zh` in natural, friendly Vietnamese."
+            if is_vi
+            else "Write `issue_summary` and `explanation_zh` in simple, encouraging simplified Chinese."
+        )
+        prompt = (
+            f"Learner level: {req.level}\n"
+            f"Explanation language requirement: {lang_instruction}\n"
+            f"Vietnamese sentence to check: {req.sentence}"
+        )
         data = await self._call_json(_GRAMMAR_SYSTEM, prompt)
         examples = [
             GrammarExample(vi=str(e.get("vi", "")), zh=str(e.get("zh", "")))

@@ -68,7 +68,18 @@ export default function Progress() {
     return LEVEL_ORDER.map((lv) => map[lv]).filter((row) => row.total > 0);
   }, [items, learned]);
 
-  if (loading) return <section className="section-block"><div className="container"><Loading /></div></section>;
+  if (loading) {
+    return (
+      <section className="section-block">
+        <div className="container">
+          <div className="page-head">
+            <h1 className="page-title">{pick('Nhật ký học tập', '学习日志')}</h1>
+          </div>
+          <Loading />
+        </div>
+      </section>
+    );
+  }
 
   const seed = () => {
     seedDemoProgress(learningLang, items);

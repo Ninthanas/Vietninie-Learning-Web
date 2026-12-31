@@ -5,6 +5,7 @@ import { useLanguage } from '../../hooks/useLanguage';
 import { useTheme } from '../../hooks/useTheme';
 import { useUI } from '../../hooks/useUI';
 import { isSfxEnabled, subscribeSfx, toggleSfx } from '../../services/sfx';
+import { isBgmEnabled, subscribeBgm, toggleBgm } from '../../services/bgm';
 import NavIcon from '../common/NavIcon';
 import { PROGRESS_ITEM, SETTINGS_ITEM, SPECIALIZED_ITEM } from './navItems';
 
@@ -18,6 +19,7 @@ const SCRIPT_LABEL = {
 export default function AccountMenu() {
   const [open, setOpen] = useState(false);
   const [sfxOn, setSfxOn] = useState(() => isSfxEnabled());
+  const [bgmOn, setBgmOn] = useState(() => isBgmEnabled());
   const ref = useRef(null);
   const { isLoggedIn, user, openAuthModal, logout } = useAuth();
   const { nativeLang, toggleLanguage, scriptMode, cycleScriptMode, pick } = useLanguage();
@@ -25,6 +27,7 @@ export default function AccountMenu() {
   const { openPlacement, openLessons } = useUI();
 
   useEffect(() => subscribeSfx(setSfxOn), []);
+  useEffect(() => subscribeBgm((s) => setBgmOn(s.enabled)), []);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -84,6 +87,9 @@ export default function AccountMenu() {
           </button>
           <button role="menuitem" type="button" data-sfx="custom" onClick={toggleSfx}>
             {pick('Âm thanh bấm', '按键音效')}: {sfxOn ? pick('Bật', '开') : pick('Tắt', '关')}
+          </button>
+          <button role="menuitem" type="button" onClick={toggleBgm}>
+            {pick('Nhạc nền', '背景音乐')}: {bgmOn ? pick('Bật', '开') : pick('Tắt', '关')}
           </button>
           <Link role="menuitem" to={SETTINGS_ITEM.to} onClick={() => setOpen(false)}>
             {pick('Cài đặt & Quản trị', '设置与管理')}
